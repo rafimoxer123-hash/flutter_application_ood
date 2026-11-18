@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'detail_warung_page.dart';
-import 'shopping_cart_page.dart';
-import 'home_page.dart';
 import 'notifikasi_page.dart';
-import 'akun_page.dart';
-import '../models/warung_data.dart';
+import '../models/warung_model.dart';
+import '../repositories/warung_repository.dart';
 import '../services/ai_assistant_service.dart';
+import '../viewmodels/main_tab_controller.dart';
 import 'address_modal.dart';
-import 'main_tab_controller.dart';
 
 class WarungListPage extends StatefulWidget {
   final bool isEmbedded;
@@ -41,10 +39,9 @@ class _WarungListPageState extends State<WarungListPage> {
   static const Color _textColorDark = Color(0xFF1E232A);
   static const Color _textColorMuted = Color(0xFF78716C);
   static const Color _borderColor = Color(0xFFE5E2D9);
-  static const Color _accentOrange = Color(0xFFDE8A36);
 
-  // Sumber data daftar warung kuliner terpusat
-  final List<WarungModel> _allWarungs = WarungData.allWarungs;
+  // Sumber data daftar warung kuliner terpusat melalui Repository Layer
+  final List<WarungModel> _allWarungs = WarungRepository.instance.getAllWarungs();
 
   @override
   void dispose() {

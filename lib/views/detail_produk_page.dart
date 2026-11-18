@@ -3,26 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'shopping_cart_page.dart';
 import 'notifikasi_page.dart';
 import 'akun_page.dart';
+import '../models/product_menu_item.dart';
 import '../viewmodels/cart_manager.dart';
-
-/// Model item produk kuliner untuk halaman Detail Produk
-class ProductMenuItem {
-  final String id;
-  final String name;
-  final String portion;
-  final int price;
-  final String? imageUrl;
-  int quantity;
-
-  ProductMenuItem({
-    required this.id,
-    required this.name,
-    required this.portion,
-    required this.price,
-    this.imageUrl,
-    this.quantity = 0,
-  });
-}
 
 class DetailProdukPage extends StatefulWidget {
   const DetailProdukPage({super.key});

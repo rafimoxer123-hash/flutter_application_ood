@@ -1,34 +1,18 @@
 import 'package:flutter/foundation.dart';
+import '../models/order_item.dart';
+import '../repositories/warung_repository.dart';
 
-/// Model Data Pesanan Aktif untuk Order Tracking & Riwayat
-class OrderItemModel {
-  final String orderId;
-  final String warungName;
-  final String itemsSummary;
-  final int totalPayment;
-  final String estimatedTime;
-  final String deliveryAddress;
-  final String status;
-  final String driverName;
-  final DateTime createdAt;
-
-  OrderItemModel({
-    required this.orderId,
-    required this.warungName,
-    required this.itemsSummary,
-    required this.totalPayment,
-    required this.estimatedTime,
-    required this.deliveryAddress,
-    this.status = 'Driver Sedang Menuju Alamat',
-    this.driverName = 'Budi (Driver)',
-    DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
-}
-
+/// ============================================================================
+/// VIEWMODEL: OrderManager
 /// State Management Pesanan & Statistik Akun berbasis ChangeNotifier (Singleton)
+/// Terhubung dengan WarungRepository untuk menyinkronkan transaksi ke backend
+/// ============================================================================
 class OrderManager extends ChangeNotifier {
   static final OrderManager instance = OrderManager._internal();
   OrderManager._internal();
+
+  // Dependensi ke Repository Layer
+  final WarungRepository _repository = WarungRepository.instance;
 
   // Data pesanan aktif awal (sesuai Frame 6: 2 pesanan aktif sedang diproses)
   final List<OrderItemModel> _activeOrders = [
@@ -55,7 +39,7 @@ class OrderManager extends ChangeNotifier {
   ];
 
   int _historyCount = 18;
-  int _favoriteCount = 6;
+  final int _favoriteCount = 6;
 
   List<OrderItemModel> get activeOrders => List.unmodifiable(_activeOrders);
 
@@ -74,20 +58,26 @@ class OrderManager extends ChangeNotifier {
     required String estimatedTime,
     required String deliveryAddress,
   }) {
-    _activeOrders.insert(
-      0,
-      OrderItemModel(
-        orderId: orderId,
-        warungName: warungName,
-        itemsSummary: itemsSummary,
-        totalPayment: totalPayment,
-        estimatedTime: estimatedTime,
-        deliveryAddress: deliveryAddress,
-        status: 'Warung Mulai Memasak Pesananmu',
-        driverName: 'Mencari Driver Terdekat',
-      ),
+    // Validasi atau pastikan warung terdaftar di repository
+    final warung = _repository.getWarungByName(warungName);
+    final resolvedWarungName = warung != null ? warung.name : warungName;
+
+    final newOrder = OrderItemModel(
+      orderId: orderId,
+      warungName: resolvedWarungName,
+      itemsSummary: itemsSummary,
+      totalPayment: totalPayment,
+      estimatedTime: estimatedTime,
+      deliveryAddress: deliveryAddress,
+      status: 'Warung Mulai Memasak Pesananmu',
+      driverName: 'Mencari Driver Terdekat',
     );
-    // TODO: [API Connection] Kirim data order ke backend (POST /api/v1/orders)
+
+    _activeOrders.insert(0, newOrder);
+
+    // Kirim sinkronisasi ke backend melalui repository
+    _repository.syncOrderToBackend(newOrder);
+
     notifyListeners();
   }
 
@@ -99,4 +89,3 @@ class OrderManager extends ChangeNotifier {
     notifyListeners();
   }
 }
-

@@ -3,12 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'home_page.dart';
 import 'warung_list_page.dart';
 import 'shopping_cart_page.dart';
-import 'akun_page.dart';
 import 'notifikasi_page.dart';
 import 'detail_warung_page.dart';
+import '../models/warung_model.dart';
+import '../repositories/warung_repository.dart';
 import '../viewmodels/cart_manager.dart';
+import '../viewmodels/main_tab_controller.dart';
 import 'address_modal.dart';
-import 'main_tab_controller.dart';
 
 class KategoriKulinerPage extends StatefulWidget {
   final String initialCategory;
@@ -1202,34 +1203,35 @@ class _KategoriKulinerPageState extends State<KategoriKulinerPage> {
     );
   }
 
-  // Navigasi ke detail warung sesuai warung yang dipilih
+  // Navigasi ke detail warung sesuai warung yang dipilih via Repository
   void _navigateToDetailWarung(String warungName) {
+    final warung = WarungRepository.instance.getWarungByName(warungName) ??
+        WarungModel(
+          name: warungName,
+          rating: 4.8,
+          address: 'Pasar Oro-Oro Dowo',
+          reviewsCount: 88,
+          distance: 'Kuliner Pasar',
+          openingHours: '06.00–16.00',
+          priceRange: 'Rp 8.000–30.000',
+          category: _selectedCategory,
+          heroImageUrl:
+              'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
+          menus: const [
+            WarungMenuItem(
+              name: 'Menu Spesial',
+              description: 'Pilihan menu khas warung pasar',
+              price: 15000,
+              imageUrl:
+                  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+            ),
+          ],
+        );
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailWarungPage(
-          warung: WarungModel(
-            name: warungName,
-            rating: 4.8,
-            address: 'Pasar Oro-Oro Dowo',
-            reviewsCount: 88,
-            distance: 'Kuliner Pasar',
-            openingHours: '06.00–16.00',
-            priceRange: 'Rp 8.000–30.000',
-            category: _selectedCategory,
-            heroImageUrl:
-                'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
-            menus: const [
-              WarungMenuItem(
-                name: 'Menu Spesial',
-                description: 'Pilihan menu khas warung pasar',
-                price: 15000,
-                imageUrl:
-                    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-              ),
-            ],
-          ),
-        ),
+        builder: (context) => DetailWarungPage(warung: warung),
       ),
     );
   }

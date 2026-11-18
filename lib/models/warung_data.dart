@@ -1,4 +1,4 @@
-import '../views/detail_warung_page.dart';
+import 'warung_model.dart';
 
 /// Sumber Data Tunggal (Single Source of Truth) untuk Seluruh Warung & Menu Pasar Oro-Oro Dowo
 class WarungData {

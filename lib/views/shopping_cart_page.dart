@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'pilih_pembayaran_page.dart';
-import 'home_page.dart';
-import 'warung_list_page.dart';
 import 'notifikasi_page.dart';
-import 'akun_page.dart';
+import '../models/cart_item.dart';
 import '../viewmodels/cart_manager.dart';
-import 'main_tab_controller.dart';
-import 'address_modal.dart';
+import '../viewmodels/main_tab_controller.dart';
 
 class ShoppingCartPage extends StatefulWidget {
   final bool isEmbedded;
@@ -335,89 +332,15 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
                   const SizedBox(height: 16),
 
                   // ==========================================
-                  // 4. DAFTAR PESANAN PER WARUNG / STATUS KOSONG
+                  // 4. DAFTAR PESANAN PER WARUNG
                   // ==========================================
-                  if (_orderItems.isEmpty) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 36, horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: _borderColor),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFF3F4F6),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.shopping_basket_outlined,
-                              size: 32,
-                              color: Color(0xFF9CA3AF),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Keranjang Belanja Kosong',
-                            style: GoogleFonts.playfairDisplay(
-                              color: _textColorDark,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Yuk pilih aneka menu kuliner legendaris khas Pasar Oro-Oro Dowo!',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _textColorMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              MainTabController.switchTab(1);
-                            },
-                            icon: const Icon(Icons.storefront_rounded,
-                                size: 16, color: Colors.white),
-                            label: Text(
-                              'Jelajahi Menu Warung',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _primaryGreen,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _borderColor),
                     ),
-                    const SizedBox(height: 16),
-                  ] else ...[
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _borderColor),
-                      ),
-                      child: Column(
+                    child: Column(
                       children: [
                         // Header Warung & Subtotal
                         Container(

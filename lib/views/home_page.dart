@@ -6,11 +6,12 @@ import 'shopping_cart_page.dart';
 import 'notifikasi_page.dart';
 import 'akun_page.dart';
 import 'kategori_kuliner_page.dart';
+import '../models/warung_model.dart';
+import '../repositories/warung_repository.dart';
 import '../viewmodels/order_manager.dart';
-import '../models/warung_data.dart';
+import '../viewmodels/main_tab_controller.dart';
 import '../services/ai_assistant_service.dart';
 import 'address_modal.dart';
-import 'main_tab_controller.dart';
 
 class HomePage extends StatefulWidget {
   final int initialIndex;
@@ -33,8 +34,8 @@ class _HomePageState extends State<HomePage> {
   static const Color _textColorMuted = Color(0xFF78716C);
   static const Color _borderColor = Color(0xFFE5E2D9);
 
-  // Sumber data daftar warung kuliner
-  final List<WarungModel> _allWarungs = WarungData.allWarungs;
+  // Sumber data daftar warung kuliner terpusat melalui Repository Layer
+  final List<WarungModel> _allWarungs = WarungRepository.instance.getAllWarungs();
 
   @override
   void initState() {

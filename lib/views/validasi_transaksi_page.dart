@@ -6,7 +6,7 @@ import 'notifikasi_page.dart';
 import 'akun_page.dart';
 import '../viewmodels/cart_manager.dart';
 import '../viewmodels/order_manager.dart';
-import 'main_tab_controller.dart';
+import '../viewmodels/main_tab_controller.dart';
 
 class ValidasiTransaksiPage extends StatefulWidget {
   final String? orderNumber;

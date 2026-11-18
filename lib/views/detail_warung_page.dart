@@ -2,49 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'shopping_cart_page.dart';
 import 'detail_produk_page.dart';
+import '../models/warung_model.dart';
+import '../repositories/warung_repository.dart';
 import '../viewmodels/cart_manager.dart';
-
-/// Model data untuk Menu Makanan/Minuman
-class WarungMenuItem {
-  final String name;
-  final String description;
-  final int price;
-  final String imageUrl;
-
-  const WarungMenuItem({
-    required this.name,
-    required this.description,
-    required this.price,
-    required this.imageUrl,
-  });
-}
-
-/// Model data untuk Warung Kuliner
-class WarungModel {
-  final String name;
-  final double rating;
-  final String address;
-  final int reviewsCount;
-  final String distance;
-  final String openingHours;
-  final String priceRange;
-  final String category;
-  final String heroImageUrl;
-  final List<WarungMenuItem> menus;
-
-  const WarungModel({
-    required this.name,
-    required this.rating,
-    required this.address,
-    required this.reviewsCount,
-    required this.distance,
-    required this.openingHours,
-    required this.priceRange,
-    required this.category,
-    required this.heroImageUrl,
-    required this.menus,
-  });
-}
 
 class DetailWarungPage extends StatefulWidget {
   final WarungModel? warung;
@@ -78,43 +38,10 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
   @override
   void initState() {
     super.initState();
-    // Default data jika tidak dikirim dari HomePage
+    // Default data diambil dari WarungRepository jika tidak dikirim dari halaman sebelumnya
     _warungData = widget.warung ??
-        const WarungModel(
-          name: 'Nasi Buk Hj. Supina',
-          rating: 4.8,
-          address: 'Pasar Oro Oro Dowo',
-          reviewsCount: 128,
-          distance: '75m Jarak',
-          openingHours: '06.00-14.00',
-          priceRange: 'Rp 5.000–25.000',
-          category: 'Makanan Berat',
-          heroImageUrl:
-              'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
-          menus: [
-            WarungMenuItem(
-              name: 'Nasi Ayam Kampung',
-              description: 'Nasi, ayam goreng, urap & sambal',
-              price: 25000,
-              imageUrl:
-                  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-            ),
-            WarungMenuItem(
-              name: 'Nasi Pecel',
-              description: 'Sayur segar, bumbu kacang & peyek',
-              price: 18000,
-              imageUrl:
-                  'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80',
-            ),
-            WarungMenuItem(
-              name: 'Es Teh Manis',
-              description: 'Teh melati, gula asli & es batu',
-              price: 5000,
-              imageUrl:
-                  'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
-            ),
-          ],
-        );
+        WarungRepository.instance.getWarungByName('Nasi Buk Hj. Supina') ??
+        WarungRepository.instance.getAllWarungs().first;
   }
 
   String _formatCurrency(int amount) {

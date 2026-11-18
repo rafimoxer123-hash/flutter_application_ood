@@ -1,29 +1,18 @@
 import 'package:flutter/foundation.dart';
+import '../models/cart_item.dart';
+import '../repositories/warung_repository.dart';
 
-class CartItem {
-  final String id;
-  final String name;
-  final String portion;
-  final int price;
-  final String imageUrl;
-  final String warungName;
-  int quantity;
-
-  CartItem({
-    required this.id,
-    required this.name,
-    required this.portion,
-    required this.price,
-    required this.imageUrl,
-    this.warungName = 'Warung Kuliner',
-    this.quantity = 1,
-  });
-}
-
-/// State Management Keranjang berbasis ChangeNotifier (Singleton)
+/// ============================================================================
+/// VIEWMODEL: CartManager
+/// State Management Keranjang Belanja berbasis ChangeNotifier (Singleton)
+/// Terhubung dengan WarungRepository untuk validasi data menu & warung
+/// ============================================================================
 class CartManager extends ChangeNotifier {
   static final CartManager instance = CartManager._internal();
   CartManager._internal();
+
+  // Dependensi ke Repository Layer
+  final WarungRepository _repository = WarungRepository.instance;
 
   // Daftar item di keranjang (awalnya kosong sebelum pengguna memesan)
   final List<CartItem> _items = [];
@@ -40,7 +29,7 @@ class CartManager extends ChangeNotifier {
   // Ongkos kirim tetap jika ada pesanan (Rp8.000), Rp0 jika keranjang kosong
   int get deliveryFee => _items.isEmpty ? 0 : 8000;
 
-  // Total bayar keseluruhan
+  // Total bayar keseluruhan (Subtotal + Ongkos Kirim)
   int get totalPayment => _items.isEmpty ? 0 : subtotal + deliveryFee;
 
   // Cek jumlah porsi dari menu tertentu
@@ -59,6 +48,11 @@ class CartManager extends ChangeNotifier {
     int quantity = 1,
   }) {
     if (quantity <= 0) return;
+
+    // Validasi keberadaan warung melalui Repository Layer
+    final warung = _repository.getWarungByName(warungName);
+    final resolvedWarungName = warung != null ? warung.name : warungName;
+
     final index = _items.indexWhere((item) => item.name == name);
     if (index >= 0) {
       _items[index].quantity += quantity;
@@ -70,7 +64,7 @@ class CartManager extends ChangeNotifier {
           portion: portion,
           price: price,
           imageUrl: imageUrl,
-          warungName: warungName,
+          warungName: resolvedWarungName,
           quantity: quantity,
         ),
       );

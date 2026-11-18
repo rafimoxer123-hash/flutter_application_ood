@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../views/detail_warung_page.dart';
+import '../models/warung_model.dart';
 import '../viewmodels/cart_manager.dart';
 
 /// ============================================================================

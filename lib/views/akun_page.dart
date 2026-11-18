@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_page.dart';
-import 'warung_list_page.dart';
-import 'shopping_cart_page.dart';
 import 'pusat_bantuan_page.dart';
 import 'notifikasi_page.dart';
 import 'detail_warung_page.dart';
-import 'validasi_transaksi_page.dart';
 import 'login_page.dart';
+import '../repositories/warung_repository.dart';
 import '../viewmodels/order_manager.dart';
+import '../viewmodels/main_tab_controller.dart';
 import 'address_modal.dart';
-import 'main_tab_controller.dart';
 
 class AkunPage extends StatefulWidget {
   final bool isEmbedded;
@@ -537,35 +534,15 @@ class _AkunPageState extends State<AkunPage> {
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              // Navigasi ke DetailWarungPage Nasi Buk Hj. Supina
+                              // Navigasi ke DetailWarungPage Nasi Buk Hj. Supina via Repository
                               onTap: () {
+                                final warung = WarungRepository.instance
+                                    .getWarungByName('Nasi Buk Hj. Supina');
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => DetailWarungPage(
-                                      warung: const WarungModel(
-                                        name: 'Nasi Buk Hj. Supina',
-                                        rating: 4.9,
-                                        address: 'Pasar Oro-Oro Dowo',
-                                        reviewsCount: 128,
-                                        distance: 'Kuliner · No. 03',
-                                        openingHours: 'Buka 06.00–15.00',
-                                        priceRange: 'Rp 5.000–25.000',
-                                        category: 'Makanan Berat',
-                                        heroImageUrl:
-                                            'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
-                                        menus: [
-                                          WarungMenuItem(
-                                            name: 'Nasi Ayam Kampung',
-                                            description:
-                                                'Nasi, ayam goreng, urap & sambal',
-                                            price: 25000,
-                                            imageUrl:
-                                                'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    builder: (context) =>
+                                        DetailWarungPage(warung: warung),
                                   ),
                                 );
                               },
@@ -620,35 +597,15 @@ class _AkunPageState extends State<AkunPage> {
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              // Navigasi ke DetailWarungPage Sego Liwet Bakar
+                              // Navigasi ke DetailWarungPage Sego Liwet Bakar via Repository
                               onTap: () {
+                                final warung = WarungRepository.instance
+                                    .getWarungByName('Sego Liwet Bakar Kemangi');
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => DetailWarungPage(
-                                      warung: const WarungModel(
-                                        name: 'Sego Liwet Bakar Kemangi',
-                                        rating: 4.8,
-                                        address: 'Pasar Oro-Oro Dowo',
-                                        reviewsCount: 94,
-                                        distance: 'Kuliner · No. 08',
-                                        openingHours: '07.00 - 15.00',
-                                        priceRange: 'Rp 15k - 30k',
-                                        category: 'Makanan Berat',
-                                        heroImageUrl:
-                                            'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80',
-                                        menus: [
-                                          WarungMenuItem(
-                                            name: 'Sego Liwet Bakar Ayam',
-                                            description:
-                                                'Nasi liwet, ayam suwir, kemangi, bumbu rempah',
-                                            price: 25000,
-                                            imageUrl:
-                                                'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    builder: (context) =>
+                                        DetailWarungPage(warung: warung),
                                   ),
                                 );
                               },
