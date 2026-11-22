@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_page.dart';
-import 'warung_list_page.dart';
-import 'shopping_cart_page.dart';
-import 'akun_page.dart';
+
+import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
+import 'package:flutter_application_ood/features/warung/views/warung_list_page.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
 
 class PusatBantuanPage extends StatefulWidget {
   const PusatBantuanPage({super.key});
@@ -30,23 +31,19 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
   final List<Map<String, String>> _faqs = [
     {
       'question': 'Cara pemesanan',
-      'answer':
-          'Pilih warung dan menu favoritmu, masukkan ke keranjang, lalu lanjutkan pembayaran. Warung akan menyiapkan pesananmu.',
+      'answer': 'Pilih warung dan menu favoritmu, masukkan ke keranjang, lalu lanjutkan pembayaran. Warung akan menyiapkan pesananmu.',
     },
     {
       'question': 'Estimasi pengiriman',
-      'answer':
-          'Estimasi waktu pengantaran kuliner berkisar 25–35 menit setelah pesanan dikonfirmasi oleh warung.',
+      'answer': 'Estimasi waktu pengantaran kuliner berkisar 25–35 menit setelah pesanan dikonfirmasi oleh warung.',
     },
     {
       'question': 'Metode pembayaran',
-      'answer':
-          'Kami menerima berbagai metode pembayaran: QRIS (GoPay, OVO, ShopeePay, Dana), Virtual Account BCA, Mandiri, BRI, serta Bayar di Tempat (COD).',
+      'answer': 'Kami menerima berbagai metode pembayaran: QRIS (GoPay, OVO, ShopeePay, Dana), Virtual Account BCA, Mandiri, BRI, serta Bayar di Tempat (COD).',
     },
     {
       'question': 'Pesanan tidak sesuai',
-      'answer':
-          'Bila pesanan tidak sesuai, segera hubungi Customer Service kami dalam kurun waktu 1x24 jam beserta bukti foto pesanan.',
+      'answer': 'Bila pesanan tidak sesuai, segera hubungi Customer Service kami dalam kurun waktu 1x24 jam beserta bukti foto pesanan.',
     },
   ];
 
@@ -156,7 +153,9 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Membuka layanan WhatsApp CS Pasar Oro-Oro Dowo...'),
+                      content: Text(
+                        'Membuka layanan WhatsApp CS Pasar Oro-Oro Dowo...',
+                      ),
                       backgroundColor: _primaryGreen,
                     ),
                   );
@@ -174,7 +173,9 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Menghubungkan ke bantuan@pasarororodowo.id...'),
+                      content: Text(
+                        'Menghubungkan ke bantuan@pasarororodowo.id...',
+                      ),
                       backgroundColor: _primaryGreen,
                     ),
                   );
@@ -218,7 +219,9 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                             });
                           },
                           borderRadius: BorderRadius.vertical(
-                            top: index == 0 ? const Radius.circular(14) : Radius.zero,
+                            top: index == 0
+                                ? const Radius.circular(14)
+                                : Radius.zero,
                             bottom: isLast && !isExpanded
                                 ? const Radius.circular(14)
                                 : Radius.zero,
@@ -318,7 +321,9 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Menghubungkan ke Live Chat Pasar...'),
+                            content: Text(
+                              'Menghubungkan ke Live Chat Pasar...',
+                            ),
                             backgroundColor: _accentOrange,
                           ),
                         );
@@ -359,9 +364,7 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(
-            top: BorderSide(color: _borderColor, width: 1),
-          ),
+          border: Border(top: BorderSide(color: _borderColor, width: 1)),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentNavIndex,
@@ -382,7 +385,9 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
             } else if (index == 2) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const ShoppingCartPage()),
+                MaterialPageRoute(
+                  builder: (context) => const ShoppingCartPage(),
+                ),
               );
             } else if (index == 3) {
               Navigator.pushReplacement(
@@ -416,10 +421,7 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
               icon: Icon(Icons.shopping_basket_outlined),
               label: 'Keranjang',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person),
-              label: 'Akun',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Akun'),
           ],
         ),
       ),
@@ -494,4 +496,3 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
     );
   }
 }
-

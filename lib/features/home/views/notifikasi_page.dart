@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_page.dart';
-import 'warung_list_page.dart';
-import 'shopping_cart_page.dart';
-import 'akun_page.dart';
-import 'validasi_transaksi_page.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
+import 'package:flutter_application_ood/features/warung/views/warung_list_page.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_page.dart';
+import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
 
 class NotifikasiPage extends StatefulWidget {
   const NotifikasiPage({super.key});

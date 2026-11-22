@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'shopping_cart_page.dart';
-import 'notifikasi_page.dart';
-import 'akun_page.dart';
-import '../models/product_menu_item.dart';
-import '../viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/warung/models/product_menu_item.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 
 class DetailProdukPage extends StatefulWidget {
   const DetailProdukPage({super.key});

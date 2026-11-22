@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
-import '../models/cart_item.dart';
-import '../repositories/warung_repository.dart';
+
+import 'package:flutter_application_ood/features/cart/models/cart_item.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 
 /// ============================================================================
 /// VIEWMODEL: CartManager

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'pilih_pembayaran_page.dart';
-import 'notifikasi_page.dart';
-import '../models/cart_item.dart';
-import '../viewmodels/cart_manager.dart';
-import '../viewmodels/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/cart/views/pilih_pembayaran_page.dart';
+import 'package:flutter_application_ood/features/cart/models/cart_item.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
 
 class ShoppingCartPage extends StatefulWidget {
   final bool isEmbedded;

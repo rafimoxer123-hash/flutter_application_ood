@@ -1,6 +1,6 @@
-import '../models/warung_model.dart';
-import '../models/warung_data.dart';
-import '../models/order_item.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_data.dart';
+import 'package:flutter_application_ood/features/cart/models/order_item.dart';
 
 /// ============================================================================
 /// REPOSITORY LAYER: WarungRepository

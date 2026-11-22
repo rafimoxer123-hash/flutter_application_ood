@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import '../models/order_item.dart';
-import '../repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/cart/models/order_item.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 
 /// ============================================================================
 /// VIEWMODEL: OrderManager

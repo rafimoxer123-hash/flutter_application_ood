@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'pusat_bantuan_page.dart';
-import 'notifikasi_page.dart';
-import 'detail_warung_page.dart';
-import 'login_page.dart';
-import '../repositories/warung_repository.dart';
-import '../viewmodels/order_manager.dart';
-import '../viewmodels/main_tab_controller.dart';
-import 'address_modal.dart';
+import 'package:flutter_application_ood/features/auth/views/pusat_bantuan_page.dart';
+import 'package:flutter_application_ood/features/auth/views/login_page.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_warung_page.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
 
 class AkunPage extends StatefulWidget {
   final bool isEmbedded;

@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'views/login_page.dart';
-import 'views/register_page.dart';
-import 'views/home_page.dart';
-import 'views/detail_warung_page.dart';
-import 'views/detail_produk_page.dart';
-import 'views/pilih_pembayaran_page.dart';
-import 'views/validasi_transaksi_page.dart';
-import 'views/notifikasi_page.dart';
-import 'views/pusat_bantuan_page.dart';
-import 'views/kategori_kuliner_page.dart';
+import 'package:flutter_application_ood/features/auth/views/login_page.dart';
+import 'package:flutter_application_ood/features/auth/views/register_page.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_warung_page.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_produk_page.dart';
+import 'package:flutter_application_ood/features/cart/views/pilih_pembayaran_page.dart';
+import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_page.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/auth/views/pusat_bantuan_page.dart';
+import 'package:flutter_application_ood/features/home/views/kategori_kuliner_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

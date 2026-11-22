@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_page.dart';
-import 'shopping_cart_page.dart';
-import 'notifikasi_page.dart';
-import 'akun_page.dart';
-import '../viewmodels/cart_manager.dart';
-import '../viewmodels/order_manager.dart';
-import '../viewmodels/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
 
 class ValidasiTransaksiPage extends StatefulWidget {
   final String? orderNumber;

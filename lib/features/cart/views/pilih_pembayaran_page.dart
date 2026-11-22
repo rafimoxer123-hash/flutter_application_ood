@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'validasi_transaksi_page.dart';
+import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_page.dart';
 
 class PilihPembayaranPage extends StatefulWidget {
   final int? totalAmount;

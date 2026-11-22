@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'register_page.dart';
-import 'home_page.dart';
+
+import 'package:flutter_application_ood/features/auth/views/register_page.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,10 +16,8 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
   // Controller untuk setiap kolom input
-  final TextEditingController _identifierController =
-      TextEditingController();
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _identifierController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   // State untuk toggle visibilitas kata sandi
   bool _obscurePassword = true;
@@ -46,13 +45,11 @@ class _LoginPageState extends State<LoginPage> {
 
     final input = value.trim();
 
-    final emailRegex =
-        RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+    final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
 
     final phoneRegex = RegExp(r'^\+?[0-9]{10,15}$');
 
-    if (!emailRegex.hasMatch(input) &&
-        !phoneRegex.hasMatch(input)) {
+    if (!emailRegex.hasMatch(input) && !phoneRegex.hasMatch(input)) {
       return 'Masukkan email atau nomor HP yang valid';
     }
 
@@ -79,9 +76,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_formKey.currentState!.validate()) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const HomePage(),
-        ),
+        MaterialPageRoute(builder: (context) => const HomePage()),
       );
     }
   }
@@ -95,9 +90,7 @@ class _LoginPageState extends State<LoginPage> {
           return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-              ),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,11 +104,9 @@ class _LoginPageState extends State<LoginPage> {
                       child: SafeArea(
                         bottom: false,
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              20, 16, 20, 28),
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               // Tombol Kembali dan Logo
                               Row(
@@ -130,19 +121,17 @@ class _LoginPageState extends State<LoginPage> {
                                           Navigator.pop(context);
                                         }
                                       },
-                                      borderRadius:
-                                          BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(10),
                                       child: Container(
                                         width: 38,
                                         height: 38,
                                         decoration: BoxDecoration(
-                                          color:
-                                              const Color(0x0FFFFFFF),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          color: const Color(0x0FFFFFFF),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                           border: Border.all(
-                                            color:
-                                                const Color(0x33FFFFFF),
+                                            color: const Color(0x33FFFFFF),
                                             width: 1,
                                           ),
                                         ),
@@ -169,8 +158,7 @@ class _LoginPageState extends State<LoginPage> {
                                       const SizedBox(width: 6),
                                       Text(
                                         'Pasar Oro-Oro Dowo',
-                                        style: GoogleFonts
-                                            .playfairDisplay(
+                                        style: GoogleFonts.playfairDisplay(
                                           color: Colors.white,
                                           fontSize: 14.5,
                                           fontWeight: FontWeight.w700,
@@ -190,8 +178,7 @@ class _LoginPageState extends State<LoginPage> {
                                 height: 3.5,
                                 decoration: BoxDecoration(
                                   color: _accentOrange,
-                                  borderRadius:
-                                      BorderRadius.circular(2),
+                                  borderRadius: BorderRadius.circular(2),
                                 ),
                               ),
 
@@ -242,21 +229,16 @@ class _LoginPageState extends State<LoginPage> {
                             child: Form(
                               key: _formKey,
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   // Kolom Nomor HP / Email
-                                  _buildFieldLabel(
-                                      'Nomor HP / Email'),
+                                  _buildFieldLabel('Nomor HP / Email'),
                                   const SizedBox(height: 8),
 
                                   _buildTextField(
-                                    controller:
-                                        _identifierController,
-                                    hintText:
-                                        'Masukkan nomor HP atau email',
-                                    keyboardType:
-                                        TextInputType.emailAddress,
+                                    controller: _identifierController,
+                                    hintText: 'Masukkan nomor HP atau email',
+                                    keyboardType: TextInputType.emailAddress,
                                     validator: _validateIdentifier,
                                   ),
 
@@ -268,24 +250,20 @@ class _LoginPageState extends State<LoginPage> {
 
                                   _buildTextField(
                                     controller: _passwordController,
-                                    hintText:
-                                        'Masukkan kata sandi',
+                                    hintText: 'Masukkan kata sandi',
                                     obscureText: _obscurePassword,
                                     validator: _validatePassword,
                                     suffixIcon: IconButton(
                                       icon: Icon(
                                         _obscurePassword
                                             ? Icons.visibility_outlined
-                                            : Icons
-                                                .visibility_off_outlined,
-                                        color:
-                                            const Color(0xFF6B7280),
+                                            : Icons.visibility_off_outlined,
+                                        color: const Color(0xFF6B7280),
                                         size: 20,
                                       ),
                                       onPressed: () {
                                         setState(() {
-                                          _obscurePassword =
-                                              !_obscurePassword;
+                                          _obscurePassword = !_obscurePassword;
                                         });
                                       },
                                     ),
@@ -298,21 +276,20 @@ class _LoginPageState extends State<LoginPage> {
                                     alignment: Alignment.centerRight,
                                     child: GestureDetector(
                                       onTap: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
                                           const SnackBar(
                                             content: Text(
                                               'Fitur Lupa Kata Sandi ditekan',
                                             ),
-                                            duration:
-                                                Duration(seconds: 1),
+                                            duration: Duration(seconds: 1),
                                           ),
                                         );
                                       },
                                       child: Text(
                                         'Lupa Kata Sandi?',
-                                        style:
-                                            GoogleFonts.plusJakartaSans(
+                                        style: GoogleFonts.plusJakartaSans(
                                           color: _accentOrange,
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
@@ -328,20 +305,18 @@ class _LoginPageState extends State<LoginPage> {
                                     height: 48,
                                     child: ElevatedButton(
                                       onPressed: _login,
-                                      style:
-                                          ElevatedButton.styleFrom(
-                                        backgroundColor:
-                                            _primaryGreen,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: _primaryGreen,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                         ),
                                       ),
                                       child: Text(
                                         'Masuk',
-                                        style:
-                                            GoogleFonts.plusJakartaSans(
+                                        style: GoogleFonts.plusJakartaSans(
                                           color: Colors.white,
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
@@ -362,14 +337,12 @@ class _LoginPageState extends State<LoginPage> {
                                         ),
                                       ),
                                       Padding(
-                                        padding:
-                                            const EdgeInsets.symmetric(
+                                        padding: const EdgeInsets.symmetric(
                                           horizontal: 14,
                                         ),
                                         child: Text(
                                           'atau masuk dengan',
-                                          style: GoogleFonts
-                                              .plusJakartaSans(
+                                          style: GoogleFonts.plusJakartaSans(
                                             color: _textColorMuted,
                                             fontSize: 12,
                                           ),
@@ -401,24 +374,20 @@ class _LoginPageState extends State<LoginPage> {
                                       child: RichText(
                                         text: TextSpan(
                                           text: 'Belum punya akun? ',
-                                          style: GoogleFonts
-                                              .plusJakartaSans(
-                                            color:
-                                                const Color(0xFF4B5563),
+                                          style: GoogleFonts.plusJakartaSans(
+                                            color: const Color(0xFF4B5563),
                                             fontSize: 13,
                                           ),
                                           children: [
                                             TextSpan(
                                               text: 'Daftar Sekarang',
-                                              style: GoogleFonts
-                                                  .plusJakartaSans(
-                                                color: _textColorDark,
-                                                fontWeight:
-                                                    FontWeight.bold,
-                                                decoration:
-                                                    TextDecoration
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                    color: _textColorDark,
+                                                    fontWeight: FontWeight.bold,
+                                                    decoration: TextDecoration
                                                         .underline,
-                                              ),
+                                                  ),
                                             ),
                                           ],
                                         ),
@@ -435,8 +404,7 @@ class _LoginPageState extends State<LoginPage> {
                                     children: [
                                       Text(
                                         'Dari pasar, untuk kamu.',
-                                        style: GoogleFonts
-                                            .playfairDisplay(
+                                        style: GoogleFonts.playfairDisplay(
                                           color: _primaryGreen,
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
@@ -445,8 +413,7 @@ class _LoginPageState extends State<LoginPage> {
                                       const SizedBox(height: 4),
                                       Text(
                                         'Pasar Oro-Oro Dowo · Malang',
-                                        style: GoogleFonts
-                                            .plusJakartaSans(
+                                        style: GoogleFonts.plusJakartaSans(
                                           color: _textColorMuted,
                                           fontSize: 11.5,
                                         ),
@@ -497,10 +464,7 @@ class _LoginPageState extends State<LoginPage> {
       obscureText: obscureText,
       validator: validator,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      style: GoogleFonts.plusJakartaSans(
-        color: _textColorDark,
-        fontSize: 13.5,
-      ),
+      style: GoogleFonts.plusJakartaSans(color: _textColorDark, fontSize: 13.5),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: GoogleFonts.plusJakartaSans(
@@ -520,38 +484,23 @@ class _LoginPageState extends State<LoginPage> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: _borderColor,
-            width: 1,
-          ),
+          borderSide: const BorderSide(color: _borderColor, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: _borderColor,
-            width: 1,
-          ),
+          borderSide: const BorderSide(color: _borderColor, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: _primaryGreen,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: _primaryGreen, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 1,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 1),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 1.5),
         ),
       ),
     );

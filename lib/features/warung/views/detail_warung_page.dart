@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'shopping_cart_page.dart';
-import 'detail_produk_page.dart';
-import '../models/warung_model.dart';
-import '../repositories/warung_repository.dart';
-import '../viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_produk_page.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 
 class DetailWarungPage extends StatefulWidget {
   final WarungModel? warung;

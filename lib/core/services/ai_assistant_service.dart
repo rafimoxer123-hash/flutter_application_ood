@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../models/warung_model.dart';
-import '../viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 
 /// ============================================================================
 /// MODEL & LOGIKA PENCARIAN CERDAS AI (SMART NATURAL LANGUAGE SEARCH)
@@ -43,8 +43,7 @@ class AiSearchHelper {
       return AiSearchResult(
         warungs: allWarungs,
         aiBadgeText: 'Semua Warung Aktif',
-        aiExplanation:
-            'Menampilkan seluruh 40+ warung kuliner aktif di Pasar Oro-Oro Dowo.',
+        aiExplanation: 'Menampilkan seluruh 40+ warung kuliner aktif di Pasar Oro-Oro Dowo.',
       );
     }
 
@@ -81,8 +80,7 @@ class AiSearchHelper {
       return AiSearchResult(
         warungs: matched.isNotEmpty ? matched : allWarungs,
         aiBadgeText: 'Rekomendasi Sarapan Legendaris AI',
-        aiExplanation:
-            'AI memilih warung sarapan legendaris yang siap menghangatkan pagimu sejak pukul 06.00.',
+        aiExplanation: 'AI memilih warung sarapan legendaris yang siap menghangatkan pagimu sejak pukul 06.00.',
       );
     }
 
@@ -94,17 +92,18 @@ class AiSearchHelper {
         cleanQuery.contains('klepon')) {
       final matched = allWarungs.where((w) {
         return w.category == 'Jajanan Manis' ||
-            w.menus.any((m) =>
-                m.name.toLowerCase().contains('klepon') ||
-                m.name.toLowerCase().contains('teh') ||
-                m.name.toLowerCase().contains('manis'));
+            w.menus.any(
+              (m) =>
+                  m.name.toLowerCase().contains('klepon') ||
+                  m.name.toLowerCase().contains('teh') ||
+                  m.name.toLowerCase().contains('manis'),
+            );
       }).toList();
 
       return AiSearchResult(
         warungs: matched.isNotEmpty ? matched : allWarungs,
         aiBadgeText: 'Rekomendasi Cemilan Manis AI',
-        aiExplanation:
-            'AI menemukan kuliner manis tradisional cocok untuk teman ngeteh santai sore hari.',
+        aiExplanation: 'AI menemukan kuliner manis tradisional cocok untuk teman ngeteh santai sore hari.',
       );
     }
 
@@ -116,17 +115,18 @@ class AiSearchHelper {
         cleanQuery.contains('segar')) {
       final matched = allWarungs.where((w) {
         return w.category == 'Kopi & Minuman' ||
-            w.menus.any((m) =>
-                m.name.toLowerCase().contains('kopi') ||
-                m.name.toLowerCase().contains('teh') ||
-                m.name.toLowerCase().contains('es'));
+            w.menus.any(
+              (m) =>
+                  m.name.toLowerCase().contains('kopi') ||
+                  m.name.toLowerCase().contains('teh') ||
+                  m.name.toLowerCase().contains('es'),
+            );
       }).toList();
 
       return AiSearchResult(
         warungs: matched.isNotEmpty ? matched : allWarungs,
         aiBadgeText: 'Rekomendasi Kopi & Nongkrong AI',
-        aiExplanation:
-            'AI merekomendasikan spot ngopi dan minuman dingin pelepas dahaga terbaik di pasar.',
+        aiExplanation: 'AI merekomendasikan spot ngopi dan minuman dingin pelepas dahaga terbaik di pasar.',
       );
     }
 
@@ -139,17 +139,18 @@ class AiSearchHelper {
       final matched = allWarungs.where((w) {
         return w.category == 'Makanan Berat' ||
             w.category == 'Sate & Bakar' ||
-            w.menus.any((m) =>
-                m.name.toLowerCase().contains('bakar') ||
-                m.name.toLowerCase().contains('sambal') ||
-                m.name.toLowerCase().contains('sate'));
+            w.menus.any(
+              (m) =>
+                  m.name.toLowerCase().contains('bakar') ||
+                  m.name.toLowerCase().contains('sambal') ||
+                  m.name.toLowerCase().contains('sate'),
+            );
       }).toList();
 
       return AiSearchResult(
         warungs: matched.isNotEmpty ? matched : allWarungs,
         aiBadgeText: 'Rekomendasi Pedas & Gurih Mantap AI',
-        aiExplanation:
-            'AI mengelompokkan menu lauk bakar dan racikan sambal khas Jawa Timur yang mengenyangkan.',
+        aiExplanation: 'AI mengelompokkan menu lauk bakar dan racikan sambal khas Jawa Timur yang mengenyangkan.',
       );
     }
 
@@ -157,9 +158,11 @@ class AiSearchHelper {
     final matched = allWarungs.where((w) {
       final matchName = w.name.toLowerCase().contains(cleanQuery);
       final matchCat = w.category.toLowerCase().contains(cleanQuery);
-      final matchMenu = w.menus.any((m) =>
-          m.name.toLowerCase().contains(cleanQuery) ||
-          m.description.toLowerCase().contains(cleanQuery));
+      final matchMenu = w.menus.any(
+        (m) =>
+            m.name.toLowerCase().contains(cleanQuery) ||
+            m.description.toLowerCase().contains(cleanQuery),
+      );
       return matchName || matchCat || matchMenu;
     }).toList();
 
@@ -232,9 +235,9 @@ class _AiCulinaryAssistantDialogState
   // Format mata uang Rupiah
   String _formatCurrency(int amount) {
     final formatted = amount.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
     return 'Rp$formatted';
   }
 
@@ -258,19 +261,15 @@ class _AiCulinaryAssistantDialogState
             'name': 'Sego Liwet Bakar Ayam',
             'warung': 'Sego Liwet Bakar Kemangi',
             'price': 15000,
-            'image':
-                'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Nasi liwet gurih berbalut daun pisang dengan suwiran ayam rempah. Pas dengan budgetmu!',
+            'image': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Nasi liwet gurih berbalut daun pisang dengan suwiran ayam rempah. Pas dengan budgetmu!',
           },
           {
             'name': 'Nasi Pecel Komplit',
             'warung': 'Nasi Buk Hj. Supina',
             'price': 18000,
-            'image':
-                'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Sayuran segar kaya serat disiram bumbu kacang medok khas Jawa Timur plus rempeyek renyah.',
+            'image': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Sayuran segar kaya serat disiram bumbu kacang medok khas Jawa Timur plus rempeyek renyah.',
           },
         ];
       } else if (_selectedTaste == 'Manis & Legit') {
@@ -279,19 +278,15 @@ class _AiCulinaryAssistantDialogState
             'name': 'Klepon Pandan Gula Jawa',
             'warung': 'Klepon-Ku',
             'price': 12000,
-            'image':
-                'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Kue klepon kenyal dengan ledakan gula merah cair murni dan taburan kelapa parut gurih.',
+            'image': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Kue klepon kenyal dengan ledakan gula merah cair murni dan taburan kelapa parut gurih.',
           },
           {
             'name': 'Lupis Ketan Kelapa',
             'warung': 'Toko Kue Mbok Sum',
             'price': 15000,
-            'image':
-                'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Ketan pulen wangi daun pandan dengan siraman saus kinca aren kental legendaris.',
+            'image': 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Ketan pulen wangi daun pandan dengan siraman saus kinca aren kental legendaris.',
           },
         ];
       } else if (_selectedTaste == 'Segar & Dingin') {
@@ -300,19 +295,15 @@ class _AiCulinaryAssistantDialogState
             'name': 'Es Dawet Gula Aren',
             'warung': 'Dawet Ayu Bu Tini',
             'price': 8000,
-            'image':
-                'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Cendol kenyal dengan santan segar dan gula aren asli, sangat melegakan dahaga.',
+            'image': 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Cendol kenyal dengan santan segar dan gula aren asli, sangat melegakan dahaga.',
           },
           {
             'name': 'Es Jeruk Peras Segar',
             'warung': 'Es Jeruk Pak Slamet',
             'price': 7000,
-            'image':
-                'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Jeruk peras murni tanpa pengawet yang kaya vitamin C dengan es batu kristal higienis.',
+            'image': 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Jeruk peras murni tanpa pengawet yang kaya vitamin C dengan es batu kristal higienis.',
           },
         ];
       } else {
@@ -322,19 +313,15 @@ class _AiCulinaryAssistantDialogState
             'name': 'Sego Liwet Bakar Tuna Pedas',
             'warung': 'Sego Liwet Bakar Kemangi',
             'price': 15000,
-            'image':
-                'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Tuna suwir pedas cabai rawit merah dan aroma daun kemangi yang membakar selera.',
+            'image': 'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Tuna suwir pedas cabai rawit merah dan aroma daun kemangi yang membakar selera.',
           },
           {
             'name': 'Sate Mari Kerjo Bumbu Pedas',
             'warung': 'Sate Mari Kerjo (Marjo)',
             'price': 22000,
-            'image':
-                'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80',
-            'aiReason':
-                'Daging empuk dipanggang arang batok kelapa dengan olesan bumbu rempah pedas mantap.',
+            'image': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80',
+            'aiReason': 'Daging empuk dipanggang arang batok kelapa dengan olesan bumbu rempah pedas mantap.',
           },
         ];
       }
@@ -416,7 +403,9 @@ class _AiCulinaryAssistantDialogState
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFDCFCE7),
                               borderRadius: BorderRadius.circular(6),
@@ -559,7 +548,11 @@ class _AiCulinaryAssistantDialogState
                           strokeWidth: 2,
                         ),
                       )
-                    : const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+                    : const Icon(
+                        Icons.auto_awesome,
+                        color: Colors.white,
+                        size: 18,
+                      ),
                 label: Text(
                   _isLoading
                       ? 'AI Sedang Menganalisis Menu...'
@@ -585,7 +578,11 @@ class _AiCulinaryAssistantDialogState
               const SizedBox(height: 22),
               Row(
                 children: [
-                  const Icon(Icons.stars_rounded, color: _accentOrange, size: 20),
+                  const Icon(
+                    Icons.stars_rounded,
+                    color: _accentOrange,
+                    size: 20,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Pilihan Terbaik Menurut Asisten AI:',
@@ -621,10 +618,12 @@ class _AiCulinaryAssistantDialogState
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(
-                              color: Colors.grey.shade200,
-                              child: const Icon(Icons.fastfood,
-                                  color: Colors.grey),
-                            ),
+                                  color: Colors.grey.shade200,
+                                  child: const Icon(
+                                    Icons.fastfood,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                           ),
                         ),
                       ),
@@ -659,8 +658,7 @@ class _AiCulinaryAssistantDialogState
                             ),
                             const SizedBox(height: 8),
                             Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   _formatCurrency(item['price'] as int),
@@ -686,7 +684,8 @@ class _AiCulinaryAssistantDialogState
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                            '${item['name']} berhasil ditambahkan ke keranjang!'),
+                                          '${item['name']} berhasil ditambahkan ke keranjang!',
+                                        ),
                                         backgroundColor: _primaryGreen,
                                         action: SnackBarAction(
                                           label: 'Lihat Keranjang',
@@ -704,7 +703,9 @@ class _AiCulinaryAssistantDialogState
                                     backgroundColor: _accentOrange,
                                     elevation: 0,
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 6),
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
@@ -734,4 +735,3 @@ class _AiCulinaryAssistantDialogState
     );
   }
 }
-

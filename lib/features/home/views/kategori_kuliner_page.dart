@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'home_page.dart';
-import 'warung_list_page.dart';
-import 'shopping_cart_page.dart';
-import 'notifikasi_page.dart';
-import 'detail_warung_page.dart';
-import '../models/warung_model.dart';
-import '../repositories/warung_repository.dart';
-import '../viewmodels/cart_manager.dart';
-import '../viewmodels/main_tab_controller.dart';
-import 'address_modal.dart';
+import 'package:flutter_application_ood/features/home/views/home_page.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/warung/views/warung_list_page.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_warung_page.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 
 class KategoriKulinerPage extends StatefulWidget {
   final String initialCategory;

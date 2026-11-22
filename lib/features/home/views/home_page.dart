@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'detail_warung_page.dart';
-import 'warung_list_page.dart';
-import 'shopping_cart_page.dart';
-import 'notifikasi_page.dart';
-import 'akun_page.dart';
-import 'kategori_kuliner_page.dart';
-import '../models/warung_model.dart';
-import '../repositories/warung_repository.dart';
-import '../viewmodels/order_manager.dart';
-import '../viewmodels/main_tab_controller.dart';
-import '../services/ai_assistant_service.dart';
-import 'address_modal.dart';
+import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
+import 'package:flutter_application_ood/features/home/views/kategori_kuliner_page.dart';
+import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
+import 'package:flutter_application_ood/features/warung/views/detail_warung_page.dart';
+import 'package:flutter_application_ood/features/warung/views/warung_list_page.dart';
+import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/core/services/ai_assistant_service.dart';
 
 class HomePage extends StatefulWidget {
   final int initialIndex;
