@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_page.dart';
 
 class PilihPembayaranPage extends StatefulWidget {
@@ -8,7 +9,7 @@ class PilihPembayaranPage extends StatefulWidget {
 
   const PilihPembayaranPage({
     super.key,
-    this.totalAmount = 38000,
+    this.totalAmount,
     this.initialMethod = 'QRIS (GoPay, OVO, ShopeePay, Dana)',
   });
 
@@ -32,10 +33,17 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
   // Controller untuk kode promo
   final TextEditingController _promoController = TextEditingController();
 
+  static const String _qrisMethod = 'QRIS (GoPay, OVO, ShopeePay, Dana)';
+  static const String _codMethod = 'Bayar di Tempat (COD)';
+
   @override
   void initState() {
     super.initState();
-    _selectedMethod = widget.initialMethod ?? 'QRIS (GoPay, OVO, ShopeePay, Dana)';
+    final initialMethod = widget.initialMethod?.trim();
+    _selectedMethod = initialMethod == null || initialMethod.isEmpty ||
+            initialMethod.toUpperCase() == 'QRIS'
+        ? _qrisMethod
+        : initialMethod;
   }
 
   @override
@@ -111,7 +119,7 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '2 menu + ongkir',
+                          '${CartManager.instance.totalItems} menu + ongkir',
                           style: GoogleFonts.plusJakartaSans(
                             color: _textColorMuted,
                             fontSize: 11,
@@ -120,7 +128,11 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
                       ],
                     ),
                     Text(
-                      _formatCurrency(widget.totalAmount ?? 38000),
+                      _formatCurrency(
+                        CartManager.instance.grandTotal > 0
+                            ? CartManager.instance.grandTotal
+                            : (widget.totalAmount ?? 0),
+                      ),
                       style: GoogleFonts.plusJakartaSans(
                         color: _primaryGreen,
                         fontSize: 20,
@@ -293,9 +305,10 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                      'Kode promo "$code" berhasil diterapkan!'),
+                                    'Kode promo "$code" belum dapat divalidasi. Tidak ada diskon yang diterapkan.',
+                                  ),
                                   backgroundColor: _primaryGreen,
-                                  duration: const Duration(seconds: 2),
+                                  duration: const Duration(seconds: 3),
                                 ),
                               );
                             }
@@ -334,14 +347,57 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
                 child: ElevatedButton(
                   // Navigasi ke ValidasiTransaksiPage setelah memilih metode pembayaran
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ValidasiTransaksiPage(
-                          totalPayment: widget.totalAmount,
+                    final cartManager = CartManager.instance;
+                    if (cartManager.isEmpty || cartManager.grandTotal == 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Keranjang belanja Anda masih kosong!'),
+                          backgroundColor: Color(0xFFDC2626),
+                          duration: Duration(seconds: 2),
                         ),
-                      ),
-                    );
+                      );
+                      return;
+                    }
+
+                    if (cartManager.hasMultipleWarungs) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Selesaikan pesanan dari satu warung sebelum checkout.',
+                          ),
+                          backgroundColor: Color(0xFFDC2626),
+                        ),
+                      );
+                      return;
+                    }
+
+                    final finalTotal = cartManager.grandTotal;
+
+                    // Jika metode QRIS dipilih, tampilkan modal popup QRIS
+                    if (_selectedMethod.toUpperCase().contains('QRIS')) {
+                      _showQrisDialog(context, finalTotal);
+                    } else if (_selectedMethod == _codMethod) {
+                      // Order remains local until an order backend is connected.
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ValidasiTransaksiPage(
+                            totalPayment: finalTotal,
+                            paymentMethod: _selectedMethod,
+                          ),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Metode pembayaran ini belum terhubung ke payment gateway.',
+                          ),
+                          backgroundColor: Color(0xFFD97706),
+                          duration: Duration(seconds: 3),
+                        ),
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _primaryGreen,
@@ -374,7 +430,7 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Transaksi aman, belanja nyaman.',
+                    'COD tersedia dalam mode demo; pembayaran lain belum aktif.',
                     style: GoogleFonts.plusJakartaSans(
                       color: const Color(0xFF78716C),
                       fontSize: 11.5,
@@ -572,6 +628,199 @@ class _PilihPembayaranPageState extends State<PilihPembayaranPage> {
           ),
         ),
       ),
+    );
+  }
+
+  // =========================================================================
+  // Dialog informasi sampai QRIS terhubung ke payment gateway.
+  // =========================================================================
+  void _showQrisDialog(BuildContext context, int totalAmount) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header Dialog: Ikon & Judul Scan Kode QRIS
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: Color(0xFFD97706),
+                              size: 19,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Scan Kode QRIS',
+                            style: GoogleFonts.playfairDisplay(
+                              color: _textColorDark,
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        icon: const Icon(
+                          Icons.close,
+                          color: _textColorMuted,
+                          size: 20,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Nominal Tagihan
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9F8F3),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _borderColor),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Total Nominal Tagihan',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textColorMuted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _formatCurrency(totalAmount),
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _primaryGreen,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Placeholder informatif; jangan tampilkan QR statis yang tidak bisa dibayar.
+                  Container(
+                    width: 220,
+                    height: 220,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _borderColor, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0x0A000000),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        color: const Color(0xFFF9F8F3),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.qr_code_2_rounded,
+                              size: 72,
+                              color: Color(0xFF9CA3AF),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'QRIS belum tersedia',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textColorMuted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Teks Instruksi
+                  Text(
+                    'Payment gateway belum terhubung. Jangan lakukan pembayaran dari layar ini.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textColorMuted,
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // Close only: payment must be confirmed by the gateway first.
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryGreen,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        'Tutup',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

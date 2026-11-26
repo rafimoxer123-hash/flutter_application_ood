@@ -1,6 +1,5 @@
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/warung/models/warung_data.dart';
-import 'package:flutter_application_ood/features/cart/models/order_item.dart';
 
 /// ============================================================================
 /// REPOSITORY LAYER: WarungRepository
@@ -66,13 +65,5 @@ class WarungRepository {
       );
       return matchName || matchCategory || matchMenu;
     }).toList();
-  }
-
-  /// Sinkronisasi pesanan ke server backend
-  Future<bool> syncOrderToBackend(OrderItemModel order) async {
-    // TODO: [API Connection] Kirim pesanan ke backend (POST /api/v1/orders)
-    // Future simulasi koneksi jaringan
-    await Future.delayed(const Duration(milliseconds: 300));
-    return true;
   }
 }

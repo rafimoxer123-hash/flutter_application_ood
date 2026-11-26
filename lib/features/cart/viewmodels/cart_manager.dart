@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import 'package:flutter_application_ood/core/services/local_app_storage.dart';
 import 'package:flutter_application_ood/features/cart/models/cart_item.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 
@@ -22,6 +25,9 @@ class CartManager extends ChangeNotifier {
 
   bool get isEmpty => _items.isEmpty;
 
+  bool get hasMultipleWarungs =>
+      _items.map((item) => item.warungName).toSet().length > 1;
+
   int get totalItems => _items.fold(0, (sum, item) => sum + item.quantity);
 
   int get subtotal =>
@@ -31,16 +37,39 @@ class CartManager extends ChangeNotifier {
   int get deliveryFee => _items.isEmpty ? 0 : 8000;
 
   // Total bayar keseluruhan (Subtotal + Ongkos Kirim)
-  int get totalPayment => _items.isEmpty ? 0 : subtotal + deliveryFee;
+  int get grandTotal => _items.isEmpty ? 0 : (subtotal + deliveryFee);
+
+  // Backward compatibility alias untuk grandTotal
+  int get totalPayment => grandTotal;
+
+  Future<void> loadFromStorage() async {
+    final storedItems = LocalAppStorage.readMapList('cart_items_v1');
+    if (storedItems != null) {
+      _items
+        ..clear()
+        ..addAll(
+          storedItems
+              .map(CartItem.fromJson)
+              .where(
+                (item) => item.name.trim().isNotEmpty && item.quantity > 0,
+              ),
+        );
+    }
+    notifyListeners();
+  }
 
   // Cek jumlah porsi dari menu tertentu
-  int getItemQuantity(String name) {
-    final index = _items.indexWhere((item) => item.name == name);
+  int getItemQuantity(String name, {String? warungName}) {
+    final index = _items.indexWhere(
+      (item) =>
+          item.name == name &&
+          (warungName == null || item.warungName == warungName),
+    );
     return index >= 0 ? _items[index].quantity : 0;
   }
 
   // Menambahkan item ke keranjang atau memperbarui jika sudah ada
-  void addItem({
+  bool addItem({
     required String name,
     required int price,
     String portion = 'Porsi · siap saji',
@@ -48,19 +77,21 @@ class CartManager extends ChangeNotifier {
     String warungName = 'Sego Liwet Bakar Kemangi',
     int quantity = 1,
   }) {
-    if (quantity <= 0) return;
+    if (quantity <= 0 || price <= 0 || name.trim().isEmpty) return false;
 
     // Validasi keberadaan warung melalui Repository Layer
     final warung = _repository.getWarungByName(warungName);
     final resolvedWarungName = warung != null ? warung.name : warungName;
 
-    final index = _items.indexWhere((item) => item.name == name);
+    final index = _items.indexWhere(
+      (item) => item.name == name && item.warungName == resolvedWarungName,
+    );
     if (index >= 0) {
       _items[index].quantity += quantity;
     } else {
       _items.add(
         CartItem(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
           name: name,
           portion: portion,
           price: price,
@@ -71,26 +102,38 @@ class CartManager extends ChangeNotifier {
       );
     }
     // TODO: [API Connection] Sinkronisasi data keranjang ke endpoint backend (POST /api/v1/cart/items)
+    unawaited(_persist());
     notifyListeners();
+    return true;
   }
 
   // Mengubah kuantitas item (+1 atau -1)
-  void updateQuantity(String name, int delta) {
-    final index = _items.indexWhere((item) => item.name == name);
+  void updateQuantity(String name, int delta, {String? warungName}) {
+    final index = _items.indexWhere(
+      (item) =>
+          item.name == name &&
+          (warungName == null || item.warungName == warungName),
+    );
     if (index >= 0) {
       _items[index].quantity += delta;
       if (_items[index].quantity <= 0) {
         _items.removeAt(index);
       }
       // TODO: [API Connection] Update item quantity ke backend (PATCH /api/v1/cart/items/{id})
+      unawaited(_persist());
       notifyListeners();
     }
   }
 
   // Menghapus item dari keranjang
-  void removeItem(String name) {
-    _items.removeWhere((item) => item.name == name);
+  void removeItem(String name, {String? warungName}) {
+    _items.removeWhere(
+      (item) =>
+          item.name == name &&
+          (warungName == null || item.warungName == warungName),
+    );
     // TODO: [API Connection] Hapus item keranjang di backend (DELETE /api/v1/cart/items/{id})
+    unawaited(_persist());
     notifyListeners();
   }
 
@@ -98,6 +141,12 @@ class CartManager extends ChangeNotifier {
   void clearCart() {
     _items.clear();
     // TODO: [API Connection] Bersihkan keranjang di backend (POST /api/v1/cart/clear)
+    unawaited(_persist());
     notifyListeners();
   }
+
+  Future<void> _persist() => LocalAppStorage.writeMapList(
+    'cart_items_v1',
+    _items.map((item) => item.toJson()).toList(),
+  );
 }

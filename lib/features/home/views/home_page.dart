@@ -9,8 +9,10 @@ import 'package:flutter_application_ood/features/warung/views/warung_list_page.d
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
+import 'package:flutter_application_ood/features/cart/views/order_detail_page.dart';
 import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
 import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 import 'package:flutter_application_ood/core/services/ai_assistant_service.dart';
 
 class HomePage extends StatefulWidget {
@@ -153,7 +155,7 @@ class _HomePageState extends State<HomePage> {
                   label: 'Keranjang',
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline),
+                  icon: Icon(Icons.person),
                   label: 'Akun',
                 ),
               ],
@@ -264,50 +266,61 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 12),
 
                   // Header Lokasi Pengiriman Interaktif (Ubah Alamat)
-                  InkWell(
-                    onTap: () => showDeliveryAddressModal(context),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
+                  AnimatedBuilder(
+                    animation: UserProfileManager.instance,
+                    builder: (context, _) {
+                      return InkWell(
+                        onTap: () => showDeliveryAddressModal(
+                          context,
+                          currentAddress: UserProfileManager.instance.address,
+                          onAddressSelected: (newAddress) {
+                            UserProfileManager.instance.updateAddress(newAddress);
+                          },
+                        ),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _borderColor),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on,
-                            color: Color(0xFFE11D48),
-                            size: 16,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: _borderColor),
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                text: 'Dikirim ke ',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textColorMuted,
-                                  fontSize: 12,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: 'Jl. Veteran, Malang',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: _textColorDark,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' ▾'),
-                                ],
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on,
+                                color: Color(0xFFE11D48),
+                                size: 16,
                               ),
-                            ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: RichText(
+                                  text: TextSpan(
+                                    text: 'Dikirim ke ',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: _textColorMuted,
+                                      fontSize: 12,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: UserProfileManager.instance.address,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          color: _textColorDark,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const TextSpan(text: ' ▾'),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 10),
@@ -464,7 +477,7 @@ class _HomePageState extends State<HomePage> {
                               Row(
                                 children: [
                                   Text(
-                                    'Pesanan Aktif Sedang Diantar!',
+                                    'Pesanan aktif (data demo)',
                                     style: GoogleFonts.plusJakartaSans(
                                       color: _primaryGreen,
                                       fontWeight: FontWeight.bold,
@@ -480,7 +493,7 @@ class _HomePageState extends State<HomePage> {
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
-                                      'Live',
+                                      'Demo',
                                       style: GoogleFonts.plusJakartaSans(
                                         color: Colors.white,
                                         fontSize: 9,
@@ -504,7 +517,13 @@ class _HomePageState extends State<HomePage> {
                         ),
                         InkWell(
                           onTap: () {
-                            MainTabController.switchTab(3); // Arahkan ke Akun
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    OrderDetailPage(order: latestOrder),
+                              ),
+                            );
                           },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
@@ -515,7 +534,7 @@ class _HomePageState extends State<HomePage> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Lacak',
+                              'Status',
                               style: GoogleFonts.plusJakartaSans(
                                 color: Colors.white,
                                 fontSize: 11.5,

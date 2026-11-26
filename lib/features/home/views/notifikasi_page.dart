@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_application_ood/core/services/local_app_storage.dart';
 import 'package:flutter_application_ood/features/home/views/home_page.dart';
 import 'package:flutter_application_ood/features/warung/views/warung_list_page.dart';
 import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
-import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_page.dart';
 import 'package:flutter_application_ood/features/auth/views/akun_page.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/features/cart/views/order_detail_page.dart';
 
 class NotifikasiPage extends StatefulWidget {
   const NotifikasiPage({super.key});
@@ -40,6 +44,50 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
   bool _voucherUnread = true;
 
   @override
+  void initState() {
+    super.initState();
+    final savedState = LocalAppStorage.readMap('notification_state_v1');
+    if (savedState == null) return;
+    _driverUnread = savedState['driverUnread'] as bool? ?? _driverUnread;
+    _voucherUnread = savedState['voucherUnread'] as bool? ?? _voucherUnread;
+    _unreadCount = (_driverUnread ? 1 : 0) + (_voucherUnread ? 1 : 0);
+  }
+
+  Future<void> _persistReadState() => LocalAppStorage.writeMap(
+    'notification_state_v1',
+    {'driverUnread': _driverUnread, 'voucherUnread': _voucherUnread},
+  );
+
+  void _markDriverRead() {
+    if (!_driverUnread) return;
+    setState(() {
+      _driverUnread = false;
+      _unreadCount = (_driverUnread ? 1 : 0) + (_voucherUnread ? 1 : 0);
+    });
+    unawaited(_persistReadState());
+  }
+
+  void _openOrderDetail({required bool completed}) {
+    final orders = completed
+        ? OrderManager.instance.historyOrders
+        : OrderManager.instance.activeOrders;
+    if (orders.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data pesanan belum tersedia di perangkat.'),
+        ),
+      );
+      return;
+    }
+
+    if (!completed) _markDriverRead();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => OrderDetailPage(order: orders.first)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bodyBackground,
@@ -65,7 +113,11 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.arrow_back_ios_new, size: 14, color: Colors.white),
+                const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 14,
+                  color: Colors.white,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Kembali',
@@ -95,6 +147,24 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFED7AA)),
+                ),
+                child: Text(
+                  'Notifikasi ini masih data contoh; belum disinkronkan dari server.',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: const Color(0xFF9A3412),
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // ==========================================
               // 1. BARIS INFORMASI BELUM DIBACA & TANDAI DIBACA
               // ==========================================
@@ -102,7 +172,10 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(12),
@@ -124,9 +197,12 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                         _driverUnread = false;
                         _voucherUnread = false;
                       });
+                      unawaited(_persistReadState());
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Semua notifikasi ditandai sudah dibaca.'),
+                          content: Text(
+                            'Semua notifikasi ditandai sudah dibaca.',
+                          ),
                           backgroundColor: _primaryGreen,
                           duration: Duration(seconds: 1),
                         ),
@@ -204,21 +280,15 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 icon: Icons.delivery_dining_rounded,
                 iconColor: const Color(0xFF16A34A),
                 iconBgColor: const Color(0xFFDCFCE7),
-                title: 'Driver Sedang Mengantar Pesananmu!',
-                body:
-                    'Budi (Driver) sedang menuju ke alamatmu (Jl. Veteran). Estimasi tiba: 12 menit.',
+                title: 'Status Pesanan Demo',
+                body: 'Lihat status dan ringkasan pesanan contoh. Pelacakan lokasi langsung perlu backend.',
                 time: '5 mnt lalu',
                 hasUnreadDot: _driverUnread,
                 actionButtonText: 'Lacak Driver ›',
                 actionButtonBg: const Color(0xFFE8F5E9),
                 actionButtonColor: const Color(0xFF16A34A),
                 onActionTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Membuka pelacakan posisi Driver Budi...'),
-                      backgroundColor: _primaryGreen,
-                    ),
-                  );
+                  _openOrderDetail(completed: false);
                 },
               ),
 
@@ -230,8 +300,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 iconColor: const Color(0xFFD97706),
                 iconBgColor: const Color(0xFFFEF3C7),
                 title: 'Voucher Diskon 30% Spesial Kuliner!',
-                body:
-                    'Gunakan kode ORODOWO30 untuk diskon hingga Rp15.000 di warung Jajanan Manis favoritmu.',
+                body: 'Gunakan kode ORODOWO30 untuk diskon hingga Rp15.000 di warung Jajanan Manis favoritmu.',
                 time: '2 jam lalu',
                 hasUnreadDot: _voucherUnread,
                 actionButtonText: 'Klaim Voucher ›',
@@ -240,7 +309,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 onActionTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Voucher ORODOWO30 berhasil diklaim ke akunmu!'),
+                      content: Text(
+                        'Klaim voucher belum tersedia; kode perlu divalidasi oleh backend.',
+                      ),
                       backgroundColor: _accentOrange,
                     ),
                   );
@@ -254,20 +325,15 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 icon: Icons.check_circle_outline_rounded,
                 iconColor: const Color(0xFF16A34A),
                 iconBgColor: const Color(0xFFE2E8F0),
-                title: 'Pesanan #OOD-20260929-041 Selesai',
-                body:
-                    'Makanan dari Sego Liwet Bakar Kemangi telah diterima. Beri ulasan untuk warung ini!',
+                title: 'Contoh pesanan selesai (demo)',
+                body: 'Buka detail pesanan contoh untuk melihat ringkasan dan mencoba ulasan lokal.',
                 time: 'Kemarin, 12.30 WIB',
                 hasUnreadDot: false,
-                onCardTap: () {
-                  // Navigasi ke rincian pesanan validasi transaksi
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ValidasiTransaksiPage(),
-                    ),
-                  );
-                },
+                actionButtonText: 'Lihat Pesanan',
+                actionButtonBg: const Color(0xFFE8F5E9),
+                actionButtonColor: const Color(0xFF16A34A),
+                onActionTap: () => _openOrderDetail(completed: true),
+                onCardTap: () => _openOrderDetail(completed: true),
               ),
 
               const SizedBox(height: 12),
@@ -278,8 +344,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 iconColor: const Color(0xFF78716C),
                 iconBgColor: const Color(0xFFF1F5F9),
                 title: 'Promo Gratis Ongkir Spesial Minggu Ini',
-                body:
-                    'Nikmati gratis ongkir se-Malang Raya dengan minimal transaksi Rp30.000.',
+                body: 'Nikmati gratis ongkir se-Malang Raya dengan minimal transaksi Rp30.000.',
                 time: '2 hari lalu',
                 hasUnreadDot: false,
               ),
@@ -296,9 +361,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(
-            top: BorderSide(color: _borderColor, width: 1),
-          ),
+          border: Border(top: BorderSide(color: _borderColor, width: 1)),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentNavIndex,
@@ -317,7 +380,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
             } else if (index == 2) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const ShoppingCartPage()),
+                MaterialPageRoute(
+                  builder: (context) => const ShoppingCartPage(),
+                ),
               );
             } else if (index == 3) {
               Navigator.pushReplacement(

@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter_application_ood/core/services/local_app_storage.dart';
 import 'package:flutter_application_ood/features/cart/models/order_item.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 
 /// ============================================================================
 /// VIEWMODEL: OrderManager
 /// State Management Pesanan & Statistik Akun berbasis ChangeNotifier (Singleton)
-/// Terhubung dengan WarungRepository untuk menyinkronkan transaksi ke backend
+/// Pesanan demo disimpan lokal; pembuatan order sungguhan memerlukan backend.
 /// ============================================================================
 class OrderManager extends ChangeNotifier {
   static final OrderManager instance = OrderManager._internal();
@@ -14,7 +17,7 @@ class OrderManager extends ChangeNotifier {
   // Dependensi ke Repository Layer
   final WarungRepository _repository = WarungRepository.instance;
 
-  // Data pesanan aktif awal (sesuai Frame 6: 2 pesanan aktif sedang diproses)
+  // Fixture demo. Ganti dengan data pesanan dari backend saat endpoint tersedia.
   final List<OrderItemModel> _activeOrders = [
     OrderItemModel(
       orderId: '#OOD-20261109-041',
@@ -23,8 +26,8 @@ class OrderManager extends ChangeNotifier {
       totalPayment: 38000,
       estimatedTime: '12 menit',
       deliveryAddress: 'Jl. Veteran No. 12, Malang',
-      status: 'Driver Sedang Mengantar Pesananmu!',
-      driverName: 'Budi (Driver)',
+      status: 'Demo: driver sedang mengantar',
+      driverName: 'Contoh: Budi (Driver)',
     ),
     OrderItemModel(
       orderId: '#OOD-20261109-038',
@@ -33,23 +36,55 @@ class OrderManager extends ChangeNotifier {
       totalPayment: 33000,
       estimatedTime: '25–35 menit',
       deliveryAddress: 'Jl. Veteran No. 12, Malang',
-      status: 'Warung Sedang Memasak Pesananmu',
-      driverName: 'Menunggu Driver',
+      status: 'Demo: warung sedang memasak',
+      driverName: 'Contoh: menunggu driver',
     ),
   ];
 
-  int _historyCount = 18;
-  final int _favoriteCount = 6;
+  final List<OrderItemModel> _historyOrders = [
+    OrderItemModel(
+      orderId: '#OOD-DEMO-006',
+      warungName: 'Sego Liwet Bakar Kemangi',
+      itemsSummary: '1 menu: Sego Liwet Bakar Ayam',
+      totalPayment: 23000,
+      estimatedTime: 'Selesai',
+      deliveryAddress: 'Jl. Veteran No. 12, Malang',
+      status: 'Demo: pesanan selesai',
+      driverName: 'Contoh kurir',
+    ),
+  ];
+
+  bool _loadedFromStorage = false;
 
   List<OrderItemModel> get activeOrders => List.unmodifiable(_activeOrders);
 
+  List<OrderItemModel> get historyOrders => List.unmodifiable(_historyOrders);
+
   int get activeOrdersCount => _activeOrders.length;
 
-  int get historyCount => _historyCount;
+  int get historyCount => _historyOrders.length;
 
-  int get favoriteCount => _favoriteCount;
+  Future<void> loadFromStorage() async {
+    final activeOrders = LocalAppStorage.readMapList('active_orders_v1');
+    final historyOrders = LocalAppStorage.readMapList('history_orders_v1');
 
-  // Menambahkan pesanan baru ketika checkout tervalidasi
+    if (activeOrders != null) {
+      _activeOrders
+        ..clear()
+        ..addAll(activeOrders.map(OrderItemModel.fromJson));
+    }
+    if (historyOrders != null) {
+      _historyOrders
+        ..clear()
+        ..addAll(historyOrders.map(OrderItemModel.fromJson));
+    }
+
+    _loadedFromStorage = true;
+    await _persist();
+    notifyListeners();
+  }
+
+  // Menambahkan pesanan lokal untuk mode demo.
   void addOrder({
     required String orderId,
     required String warungName,
@@ -57,6 +92,7 @@ class OrderManager extends ChangeNotifier {
     required int totalPayment,
     required String estimatedTime,
     required String deliveryAddress,
+    String paymentMethod = 'Belum tersedia',
   }) {
     // Validasi atau pastikan warung terdaftar di repository
     final warung = _repository.getWarungByName(warungName);
@@ -69,23 +105,78 @@ class OrderManager extends ChangeNotifier {
       totalPayment: totalPayment,
       estimatedTime: estimatedTime,
       deliveryAddress: deliveryAddress,
-      status: 'Warung Mulai Memasak Pesananmu',
-      driverName: 'Mencari Driver Terdekat',
+      status: 'Mode demo - belum dikirim ke warung',
+      driverName: 'Belum tersedia',
+      paymentMethod: paymentMethod,
     );
 
     _activeOrders.insert(0, newOrder);
+    unawaited(_persist());
 
-    // Kirim sinkronisasi ke backend melalui repository
-    _repository.syncOrderToBackend(newOrder);
+    // TODO: [Backend] Buat pesanan di server sebelum menganggap order aktif.
 
     notifyListeners();
   }
 
-  // Menyelesaikan pesanan (pindah ke riwayat)
-  void completeOrder(String orderId) {
-    _activeOrders.removeWhere((order) => order.orderId == orderId);
-    _historyCount++;
-    // TODO: [API Connection] Update status order di backend (PATCH /api/v1/orders/{id}/complete)
+  /// Terapkan status terbaru dari backend. Status terminal dipindahkan ke riwayat.
+  // TODO: Hubungkan refresh/listener endpoint pesanan dan panggil method ini
+  // saat status pelanggan berubah di web admin.
+  void updateOrderStatus(String orderId, String status) {
+    final activeIndex = _activeOrders.indexWhere(
+      (order) => order.orderId == orderId,
+    );
+    if (activeIndex >= 0) {
+      final updatedOrder = _activeOrders[activeIndex].copyWith(status: status);
+      if (_isTerminalStatus(status)) {
+        _activeOrders.removeAt(activeIndex);
+        _historyOrders.removeWhere((order) => order.orderId == orderId);
+        _historyOrders.insert(0, updatedOrder);
+      } else {
+        _activeOrders[activeIndex] = updatedOrder;
+      }
+      unawaited(_persist());
+      notifyListeners();
+      return;
+    }
+
+    final historyIndex = _historyOrders.indexWhere(
+      (order) => order.orderId == orderId,
+    );
+    if (historyIndex < 0) return;
+
+    _historyOrders[historyIndex] = _historyOrders[historyIndex].copyWith(
+      status: status,
+    );
+    unawaited(_persist());
     notifyListeners();
+  }
+
+  // Backward-compatible helper untuk menandai pesanan selesai.
+  void completeOrder(String orderId) => updateOrderStatus(orderId, 'Selesai');
+
+  bool _isTerminalStatus(String status) {
+    final normalized = status.toLowerCase().replaceAll('_', ' ');
+    return normalized.contains('selesai') ||
+        normalized.contains('delivered') ||
+        normalized.contains('completed') ||
+        normalized.contains('ditolak') ||
+        normalized.contains('rejected') ||
+        normalized.contains('dibatalkan') ||
+        normalized.contains('cancelled') ||
+        normalized.contains('canceled');
+  }
+
+  Future<void> _persist() async {
+    if (!_loadedFromStorage) return;
+    await Future.wait([
+      LocalAppStorage.writeMapList(
+        'active_orders_v1',
+        _activeOrders.map((order) => order.toJson()).toList(),
+      ),
+      LocalAppStorage.writeMapList(
+        'history_orders_v1',
+        _historyOrders.map((order) => order.toJson()).toList(),
+      ),
+    ]);
   }
 }

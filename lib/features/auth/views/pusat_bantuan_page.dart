@@ -154,7 +154,7 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                        'Membuka layanan WhatsApp CS Pasar Oro-Oro Dowo...',
+                        'Kontak WhatsApp bantuan belum dikonfigurasi.',
                       ),
                       backgroundColor: _primaryGreen,
                     ),
@@ -322,7 +322,7 @@ class _PusatBantuanPageState extends State<PusatBantuanPage> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Menghubungkan ke Live Chat Pasar...',
+                              'Live chat belum terhubung ke layanan bantuan.',
                             ),
                             backgroundColor: _accentOrange,
                           ),

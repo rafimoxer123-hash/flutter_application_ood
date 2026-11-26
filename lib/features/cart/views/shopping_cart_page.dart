@@ -36,8 +36,8 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
   // Hitung subtotal seluruh menu
   int get _subtotal => CartManager.instance.subtotal;
 
-  // Hitung total bayar (Subtotal + Ongkos Kirim)
-  int get _totalPayment => _orderItems.isEmpty ? 0 : _subtotal + _deliveryFee;
+  // Hitung total bayar (Subtotal + Ongkos Kirim) via CartManager
+  int get _totalPayment => CartManager.instance.grandTotal;
 
   // Format mata uang Rupiah (contoh: Rp30.000 / Rp8.000 / Rp38.000)
   String _formatCurrency(int amount) {
@@ -189,7 +189,7 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Menu dikelompokkan per warung, diantar dalam satu jadwal.',
+                  'Satu transaksi hanya dapat berisi menu dari satu warung.',
                   style: GoogleFonts.plusJakartaSans(
                     color: _textColorMuted,
                     fontSize: 12,
@@ -459,7 +459,11 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
                                         onTap: () {
                                           setState(() {
                                             CartManager.instance
-                                                .updateQuantity(item.name, -1);
+                                                .updateQuantity(
+                                                  item.name,
+                                                  -1,
+                                                  warungName: item.warungName,
+                                                );
                                           });
                                         },
                                         borderRadius: BorderRadius.circular(4),
@@ -496,7 +500,11 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
                                         onTap: () {
                                           setState(() {
                                             CartManager.instance
-                                                .updateQuantity(item.name, 1);
+                                                .updateQuantity(
+                                                  item.name,
+                                                  1,
+                                                  warungName: item.warungName,
+                                                );
                                           });
                                         },
                                         borderRadius: BorderRadius.circular(4),
@@ -738,6 +746,17 @@ class _ShoppingCartPageState extends State<ShoppingCartPage> {
                                       'Keranjang belanja masih kosong, pilih menu kuliner terlebih dahulu.'),
                                   backgroundColor: Color(0xFFD97706),
                                   duration: Duration(seconds: 2),
+                                ),
+                              );
+                              return;
+                            }
+                            if (CartManager.instance.hasMultipleWarungs) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Selesaikan pesanan dari satu warung sebelum checkout.',
+                                  ),
+                                  backgroundColor: Color(0xFFD97706),
                                 ),
                               );
                               return;

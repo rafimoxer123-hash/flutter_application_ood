@@ -6,6 +6,7 @@ import 'package:flutter_application_ood/features/warung/repositories/warung_repo
 import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
 import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
 import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 import 'package:flutter_application_ood/core/services/ai_assistant_service.dart';
 
 class WarungListPage extends StatefulWidget {
@@ -175,47 +176,58 @@ class _WarungListPageState extends State<WarungListPage> {
             // Header Alamat Pengiriman Interaktif
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: InkWell(
-                onTap: () => showDeliveryAddressModal(context),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
+              child: AnimatedBuilder(
+                animation: UserProfileManager.instance,
+                builder: (context, _) {
+                  return InkWell(
+                    onTap: () => showDeliveryAddressModal(
+                      context,
+                      currentAddress: UserProfileManager.instance.address,
+                      onAddressSelected: (newAddress) {
+                        UserProfileManager.instance.updateAddress(newAddress);
+                      },
+                    ),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _borderColor),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_on,
-                          color: Color(0xFFE11D48), size: 16),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: RichText(
-                          text: TextSpan(
-                            text: 'Dikirim ke ',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _textColorMuted,
-                              fontSize: 11.5,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: 'Jl. Veteran, Malang',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textColorDark,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const TextSpan(text: ' ▾'),
-                            ],
-                          ),
-                        ),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _borderColor),
                       ),
-                    ],
-                  ),
-                ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_on,
+                              color: Color(0xFFE11D48), size: 16),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: RichText(
+                              text: TextSpan(
+                                text: 'Dikirim ke ',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: _textColorMuted,
+                                  fontSize: 11.5,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: UserProfileManager.instance.address,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: _textColorDark,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const TextSpan(text: ' ▾'),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
 

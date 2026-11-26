@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_application_ood/features/auth/views/login_page.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -338,11 +339,18 @@ class _RegisterPageState extends State<RegisterPage> {
                                         return;
                                       }
 
+                                      // Simpan data pendaftaran ke UserProfileManager
+                                      UserProfileManager.instance.setRegisteredUser(
+                                        name: _nameController.text.trim(),
+                                        phone: _whatsappController.text.trim(),
+                                        email: _emailController.text.trim(),
+                                      );
+
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
                                         const SnackBar(
                                           content:
-                                              Text('Pendaftaran berhasil! Mengarahkan ke halaman masuk...'),
+                                              Text('Data demo disimpan di perangkat. Pembuatan akun memerlukan backend.'),
                                           duration: Duration(seconds: 1),
                                         ),
                                       );
@@ -374,7 +382,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                       ),
                                     ),
                                     child: Text(
-                                      'Daftar Akun',
+                                      'Simpan Data Demo',
                                       style: GoogleFonts.plusJakartaSans(
                                         color: Colors.white,
                                         fontSize: 15,

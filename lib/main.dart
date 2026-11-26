@@ -10,9 +10,23 @@ import 'package:flutter_application_ood/features/cart/views/validasi_transaksi_p
 import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
 import 'package:flutter_application_ood/features/auth/views/pusat_bantuan_page.dart';
 import 'package:flutter_application_ood/features/home/views/kategori_kuliner_page.dart';
+import 'package:flutter_application_ood/core/services/local_app_storage.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/order_manager.dart';
+import 'package:flutter_application_ood/features/cart/viewmodels/review_manager.dart';
+import 'package:flutter_application_ood/features/warung/viewmodels/favorite_manager.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocalAppStorage.initialize();
+  await Future.wait([
+    UserProfileManager.instance.loadFromStorage(),
+    CartManager.instance.loadFromStorage(),
+    OrderManager.instance.loadFromStorage(),
+    FavoriteManager.instance.loadFromStorage(),
+    ReviewManager.instance.loadFromStorage(),
+  ]);
   // Mengatur warna status bar sistem agar serasi dengan header hijau gelap
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

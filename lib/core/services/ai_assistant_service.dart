@@ -58,10 +58,10 @@ class AiSearchHelper {
       }).toList();
 
       return AiSearchResult(
-        warungs: matched.isNotEmpty ? matched : allWarungs,
-        aiBadgeText: 'Rekomendasi Hemat AI (< Rp15.000)',
+        warungs: matched,
+        aiBadgeText: 'Pilihan hemat (< Rp15.000)',
         aiExplanation:
-            'AI menyaring ${matched.length} warung yang menyediakan pilihan menu lezat di bawah Rp15.000.',
+            'Ditemukan ${matched.length} warung dengan pilihan menu di bawah Rp15.000.',
       );
     }
 
@@ -78,9 +78,11 @@ class AiSearchHelper {
       }).toList();
 
       return AiSearchResult(
-        warungs: matched.isNotEmpty ? matched : allWarungs,
-        aiBadgeText: 'Rekomendasi Sarapan Legendaris AI',
-        aiExplanation: 'AI memilih warung sarapan legendaris yang siap menghangatkan pagimu sejak pukul 06.00.',
+        warungs: matched,
+        aiBadgeText: 'Pilihan sarapan legendaris',
+        aiExplanation: matched.isEmpty
+            ? 'Tidak ditemukan warung sarapan yang cocok.'
+            : 'Warung dengan jam buka pagi atau menu sarapan ditampilkan lebih dulu.',
       );
     }
 
@@ -101,9 +103,11 @@ class AiSearchHelper {
       }).toList();
 
       return AiSearchResult(
-        warungs: matched.isNotEmpty ? matched : allWarungs,
-        aiBadgeText: 'Rekomendasi Cemilan Manis AI',
-        aiExplanation: 'AI menemukan kuliner manis tradisional cocok untuk teman ngeteh santai sore hari.',
+        warungs: matched,
+        aiBadgeText: 'Pilihan cemilan manis',
+        aiExplanation: matched.isEmpty
+            ? 'Tidak ditemukan warung dengan jajanan manis yang cocok.'
+            : 'Warung dengan jajanan manis tradisional ditampilkan lebih dulu.',
       );
     }
 
@@ -124,9 +128,11 @@ class AiSearchHelper {
       }).toList();
 
       return AiSearchResult(
-        warungs: matched.isNotEmpty ? matched : allWarungs,
-        aiBadgeText: 'Rekomendasi Kopi & Nongkrong AI',
-        aiExplanation: 'AI merekomendasikan spot ngopi dan minuman dingin pelepas dahaga terbaik di pasar.',
+        warungs: matched,
+        aiBadgeText: 'Pilihan kopi & nongkrong',
+        aiExplanation: matched.isEmpty
+            ? 'Tidak ditemukan warung kopi atau minuman segar yang cocok.'
+            : 'Warung kopi dan minuman segar ditampilkan lebih dulu.',
       );
     }
 
@@ -148,9 +154,11 @@ class AiSearchHelper {
       }).toList();
 
       return AiSearchResult(
-        warungs: matched.isNotEmpty ? matched : allWarungs,
-        aiBadgeText: 'Rekomendasi Pedas & Gurih Mantap AI',
-        aiExplanation: 'AI mengelompokkan menu lauk bakar dan racikan sambal khas Jawa Timur yang mengenyangkan.',
+        warungs: matched,
+        aiBadgeText: 'Pilihan pedas & gurih',
+        aiExplanation: matched.isEmpty
+            ? 'Tidak ditemukan warung dengan menu bakar, sate, atau sambal yang cocok.'
+            : 'Warung dengan menu bakar, sate, dan sambal ditampilkan lebih dulu.',
       );
     }
 
@@ -168,10 +176,10 @@ class AiSearchHelper {
 
     return AiSearchResult(
       warungs: matched,
-      aiBadgeText: 'Hasil Pencarian AI: "$query"',
+      aiBadgeText: 'Hasil pencarian: "$query"',
       aiExplanation: matched.isNotEmpty
-          ? 'AI mendeteksi ${matched.length} warung yang cocok dengan preferensimu.'
-          : 'AI belum menemukan warung yang cocok persis. Coba kata kunci lain atau pilih saran cepat di atas.',
+          ? 'Ditemukan ${matched.length} warung yang cocok dengan kata kunci.'
+          : 'Tidak ada warung yang cocok persis. Coba kata kunci lain atau pilih saran cepat di atas.',
     );
   }
 }
@@ -326,10 +334,24 @@ class _AiCulinaryAssistantDialogState
         ];
       }
 
+      final filteredResults = results.where((item) {
+        final price = item['price'] as int;
+        switch (_selectedBudget) {
+          case '< Rp15.000':
+            return price < 15000;
+          case '< Rp20.000':
+            return price < 20000;
+          case 'Rp20.000 - Rp30.000':
+            return price >= 20000 && price <= 30000;
+          default:
+            return true;
+        }
+      }).toList();
+
       setState(() {
         _isLoading = false;
         _hasResult = true;
-        _recommendations = results;
+        _recommendations = filteredResults;
       });
     });
   }
@@ -393,7 +415,7 @@ class _AiCulinaryAssistantDialogState
                       Row(
                         children: [
                           Text(
-                            'Asisten AI Kuliner',
+                            'Asisten Kuliner Demo',
                             style: GoogleFonts.playfairDisplay(
                               color: _textColorDark,
                               fontSize: 17,
@@ -411,7 +433,7 @@ class _AiCulinaryAssistantDialogState
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'Smart AI',
+                              'Demo',
                               style: GoogleFonts.plusJakartaSans(
                                 color: const Color(0xFF15803D),
                                 fontSize: 10,
@@ -423,7 +445,7 @@ class _AiCulinaryAssistantDialogState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Bingung mau makan apa? Ceritakan seleramu ke AI!',
+                        'Pilih anggaran dan rasa untuk melihat rekomendasi contoh.',
                         style: GoogleFonts.plusJakartaSans(
                           color: _textColorMuted,
                           fontSize: 12,
@@ -555,8 +577,8 @@ class _AiCulinaryAssistantDialogState
                       ),
                 label: Text(
                   _isLoading
-                      ? 'AI Sedang Menganalisis Menu...'
-                      : '✨ Dapatkan Rekomendasi AI',
+                      ? 'Menyiapkan pilihan...'
+                      : 'Tampilkan Rekomendasi Contoh',
                   style: GoogleFonts.plusJakartaSans(
                     color: Colors.white,
                     fontSize: 13.5,
@@ -585,7 +607,7 @@ class _AiCulinaryAssistantDialogState
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Pilihan Terbaik Menurut Asisten AI:',
+                    'Contoh menu yang sesuai pilihanmu:',
                     style: GoogleFonts.plusJakartaSans(
                       color: _textColorDark,
                       fontSize: 13,
@@ -595,6 +617,18 @@ class _AiCulinaryAssistantDialogState
                 ],
               ),
               const SizedBox(height: 12),
+
+              if (_recommendations.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Tidak ada contoh menu yang sesuai dengan anggaran ini. Coba pilih anggaran lain.',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textColorMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
 
               ..._recommendations.map((item) {
                 return Container(
@@ -671,13 +705,23 @@ class _AiCulinaryAssistantDialogState
                                 ElevatedButton(
                                   onPressed: () {
                                     // Tambahkan menu rekomendasi AI ke keranjang
-                                    CartManager.instance.addItem(
+                                    final added = CartManager.instance.addItem(
                                       name: item['name'] as String,
                                       price: item['price'] as int,
                                       imageUrl: item['image'] as String,
                                       warungName: item['warung'] as String,
                                       quantity: 1,
                                     );
+                                    if (!added) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Data menu tidak valid dan belum dapat ditambahkan.',
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
 
                                     Navigator.pop(context);
 

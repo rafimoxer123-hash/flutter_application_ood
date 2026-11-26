@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_application_ood/features/warung/views/detail_produk_page.dart';
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
 import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/warung/viewmodels/favorite_manager.dart';
 
 class DetailWarungPage extends StatefulWidget {
   final WarungModel? warung;
@@ -39,7 +41,8 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
   void initState() {
     super.initState();
     // Default data diambil dari WarungRepository jika tidak dikirim dari halaman sebelumnya
-    _warungData = widget.warung ??
+    _warungData =
+        widget.warung ??
         WarungRepository.instance.getWarungByName('Nasi Buk Hj. Supina') ??
         WarungRepository.instance.getAllWarungs().first;
   }
@@ -70,13 +73,41 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
         ),
         centerTitle: false,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.bookmark_border_rounded, color: _textColorDark),
-            onPressed: () {},
+          AnimatedBuilder(
+            animation: FavoriteManager.instance,
+            builder: (context, _) {
+              final isFavorite = FavoriteManager.instance.isFavorite(
+                _warungData.name,
+              );
+              return IconButton(
+                tooltip: isFavorite
+                    ? 'Hapus dari favorit'
+                    : 'Simpan sebagai favorit',
+                icon: Icon(
+                  isFavorite
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: isFavorite ? _primaryGreen : _textColorDark,
+                ),
+                onPressed: () =>
+                    FavoriteManager.instance.toggleFavorite(_warungData.name),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.share_outlined, color: _textColorDark),
-            onPressed: () {},
+            tooltip: 'Salin informasi warung',
+            onPressed: () async {
+              await Clipboard.setData(
+                ClipboardData(
+                  text: '${_warungData.name}\n${_warungData.address}',
+                ),
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Informasi warung disalin.')),
+              );
+            },
           ),
           const SizedBox(width: 8),
         ],
@@ -101,7 +132,11 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           color: Colors.grey.shade300,
-                          child: const Icon(Icons.restaurant, size: 50, color: Colors.grey),
+                          child: const Icon(
+                            Icons.restaurant,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                     ),
@@ -110,7 +145,10 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                     bottom: 12,
                     left: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
@@ -125,7 +163,11 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check_circle, color: Color(0xFF16A34A), size: 14),
+                          const Icon(
+                            Icons.check_circle,
+                            color: Color(0xFF16A34A),
+                            size: 14,
+                          ),
                           const SizedBox(width: 5),
                           Text(
                             'BUKA SEKARANG',
@@ -180,7 +222,10 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(8),
@@ -188,7 +233,11 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 16),
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFFD97706),
+                                size: 16,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 _warungData.rating.toString(),
@@ -209,7 +258,11 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                     // Lokasi & ulasan
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 15, color: _textColorMuted),
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: _textColorMuted,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           '${_warungData.address} • ${_warungData.reviewsCount > 0 ? '${_warungData.reviewsCount} ulasan' : _warungData.distance}',
@@ -226,7 +279,11 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                     // Jam buka & range harga
                     Row(
                       children: [
-                        const Icon(Icons.access_time_rounded, size: 15, color: _textColorMuted),
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 15,
+                          color: _textColorMuted,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           '${_warungData.openingHours}  •  ${_warungData.priceRange}',
@@ -262,7 +319,10 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                         },
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
                           decoration: BoxDecoration(
                             color: isSelected ? _primaryGreen : Colors.white,
                             borderRadius: BorderRadius.circular(20),
@@ -275,7 +335,9 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                             style: GoogleFonts.plusJakartaSans(
                               color: isSelected ? Colors.white : _textColorDark,
                               fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ),
                         ),
@@ -318,7 +380,8 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                 itemCount: _warungData.menus.length,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final menu = _warungData.menus[index];
                   return Material(
@@ -338,7 +401,8 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                  '${menu.name} · ${_formatCurrency(menu.price)}'),
+                                '${menu.name} · ${_formatCurrency(menu.price)}',
+                              ),
                               duration: const Duration(seconds: 1),
                             ),
                           );
@@ -352,122 +416,142 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
                           border: Border.all(color: _borderColor),
                         ),
                         child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // Foto Menu
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            width: 72,
-                            height: 72,
-                            child: Image.network(
-                              menu.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: Colors.grey.shade200,
-                                child: const Icon(Icons.fastfood, color: Colors.grey),
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Foto Menu
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: 72,
+                                height: 72,
+                                child: Image.network(
+                                  menu.imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Container(
+                                        color: Colors.grey.shade200,
+                                        child: const Icon(
+                                          Icons.fastfood,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
 
-                        const SizedBox(width: 14),
+                            const SizedBox(width: 14),
 
-                        // Informasi Nama & Deskripsi
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                menu.name,
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textColorDark,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            // Informasi Nama & Deskripsi
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    menu.name,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: _textColorDark,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    menu.description,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      color: _textColorMuted,
+                                      fontSize: 11.5,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // Harga
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _primaryGreen,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      _formatCurrency(menu.price),
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: Colors.white,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 3),
-                              Text(
-                                menu.description,
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textColorMuted,
-                                  fontSize: 11.5,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 8),
-                              // Harga
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            ),
+
+                            // Tombol Tambah ke Keranjang (+)
+                            InkWell(
+                              onTap: () {
+                                final added = CartManager.instance.addItem(
+                                  name: menu.name,
+                                  price: menu.price,
+                                  portion: '1 porsi',
+                                  imageUrl: menu.imageUrl,
+                                  warungName: _warungData.name,
+                                  quantity: 1,
+                                );
+                                if (!added) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Data menu tidak valid dan belum dapat ditambahkan.',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${menu.name} ditambahkan ke keranjang',
+                                    ),
+                                    action: SnackBarAction(
+                                      label: 'Lihat',
+                                      textColor: const Color(0xFFDE8A36),
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                const ShoppingCartPage(),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                width: 34,
+                                height: 34,
                                 decoration: BoxDecoration(
                                   color: _primaryGreen,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
-                                  _formatCurrency(menu.price),
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                child: const Icon(
+                                  Icons.add,
+                                  color: Colors.white,
+                                  size: 20,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-
-                        // Tombol Tambah ke Keranjang (+)
-                        InkWell(
-                          onTap: () {
-                            CartManager.instance.addItem(
-                              name: menu.name,
-                              price: menu.price,
-                              portion: '1 porsi',
-                              imageUrl: menu.imageUrl,
-                              warungName: _warungData.name,
-                              quantity: 1,
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('${menu.name} ditambahkan ke keranjang'),
-                                action: SnackBarAction(
-                                  label: 'Lihat',
-                                  textColor: const Color(0xFFDE8A36),
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const ShoppingCartPage(),
-                                      ),
-                                    );
-                                  },
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: _primaryGreen,
-                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(
-                              Icons.add,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              );
-            },
+                  );
+                },
               ),
 
               const SizedBox(height: 30),
@@ -539,4 +623,3 @@ class _DetailWarungPageState extends State<DetailWarungPage> {
     );
   }
 }
-

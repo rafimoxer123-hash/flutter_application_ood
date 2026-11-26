@@ -370,7 +370,10 @@ class _DetailProdukPageState extends State<DetailProdukPage> {
 
   // Widget Kartu Produk dalam Grid
   Widget _buildProductCard(ProductMenuItem product) {
-    final currentQty = CartManager.instance.getItemQuantity(product.name);
+    final currentQty = CartManager.instance.getItemQuantity(
+      product.name,
+      warungName: 'Sego Liwet Bakar Kemangi',
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -463,7 +466,11 @@ class _DetailProdukPageState extends State<DetailProdukPage> {
                             child: InkWell(
                               onTap: () {
                                 if (currentQty > 0) {
-                                  CartManager.instance.updateQuantity(product.name, -1);
+                                  CartManager.instance.updateQuantity(
+                                    product.name,
+                                    -1,
+                                    warungName: 'Sego Liwet Bakar Kemangi',
+                                  );
                                 }
                               },
                               borderRadius: BorderRadius.circular(6),
@@ -506,7 +513,7 @@ class _DetailProdukPageState extends State<DetailProdukPage> {
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: () {
-                                CartManager.instance.addItem(
+                                final added = CartManager.instance.addItem(
                                   name: product.name,
                                   price: product.price,
                                   portion: product.portion,
@@ -515,6 +522,15 @@ class _DetailProdukPageState extends State<DetailProdukPage> {
                                   warungName: 'Sego Liwet Bakar Kemangi',
                                   quantity: 1,
                                 );
+                                if (!added) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Data menu tidak valid dan belum dapat ditambahkan.',
+                                      ),
+                                    ),
+                                  );
+                                }
                               },
                               borderRadius: BorderRadius.circular(6),
                               child: Container(

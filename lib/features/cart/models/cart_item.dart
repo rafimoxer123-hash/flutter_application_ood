@@ -17,4 +17,26 @@ class CartItem {
     this.warungName = 'Warung Kuliner',
     this.quantity = 1,
   });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'portion': portion,
+    'price': price,
+    'imageUrl': imageUrl,
+    'warungName': warungName,
+    'quantity': quantity,
+  };
+
+  factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
+    id:
+        json['id'] as String? ??
+        DateTime.now().microsecondsSinceEpoch.toString(),
+    name: json['name'] as String? ?? '',
+    portion: json['portion'] as String? ?? '1 porsi',
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    imageUrl: json['imageUrl'] as String? ?? '',
+    warungName: json['warungName'] as String? ?? 'Warung Kuliner',
+    quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+  );
 }

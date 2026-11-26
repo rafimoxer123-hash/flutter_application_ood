@@ -10,6 +10,7 @@ import 'package:flutter_application_ood/features/warung/repositories/warung_repo
 import 'package:flutter_application_ood/features/cart/views/shopping_cart_page.dart';
 import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
 import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 
 class KategoriKulinerPage extends StatefulWidget {
   final String initialCategory;
@@ -399,43 +400,58 @@ class _KategoriKulinerPageState extends State<KategoriKulinerPage> {
               // ==========================================
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: InkWell(
-                  onTap: () => showDeliveryAddressModal(context),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
+                child: AnimatedBuilder(
+                  animation: UserProfileManager.instance,
+                  builder: (context, _) {
+                    return InkWell(
+                      onTap: () => showDeliveryAddressModal(
+                        context,
+                        currentAddress: UserProfileManager.instance.address,
+                        onAddressSelected: (newAddress) {
+                          UserProfileManager.instance.updateAddress(newAddress);
+                        },
+                      ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _borderColor),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: Color(0xFFDC2626),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _borderColor),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Dikirim ke ',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _textColorMuted,
-                            fontSize: 11.5,
-                          ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 14,
+                              color: Color(0xFFDC2626),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Dikirim ke ',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textColorMuted,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                '${UserProfileManager.instance.address} ▾',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: _textColorDark,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          'Jl. Veteran, Malang ▾',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: _textColorDark,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
 
@@ -1174,7 +1190,7 @@ class _KategoriKulinerPageState extends State<KategoriKulinerPage> {
 
   // Notifikasi tambah ke keranjang
   void _showAddedSnackBar(Map<String, dynamic> fav) {
-    CartManager.instance.addItem(
+    final added = CartManager.instance.addItem(
       name: fav['name'] as String,
       price: fav['price'] as int,
       portion: (fav['desc'] ?? '1 porsi') as String,
@@ -1182,6 +1198,14 @@ class _KategoriKulinerPageState extends State<KategoriKulinerPage> {
       warungName: (fav['place'] ?? 'Warung Kuliner') as String,
       quantity: 1,
     );
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Menu ini tidak dapat ditambahkan ke keranjang.'),
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${fav['name']} ditambahkan ke keranjang'),

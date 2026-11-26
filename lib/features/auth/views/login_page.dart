@@ -199,7 +199,7 @@ class _LoginPageState extends State<LoginPage> {
 
                               // Subjudul
                               Text(
-                                'Masuk ke akun Pasar Oro-Oro Dowo kamu.',
+                                'Jelajahi Pasar Oro-Oro Dowo dalam mode demo.',
                                 style: GoogleFonts.plusJakartaSans(
                                   color: const Color(0xFFBACBC2),
                                   fontSize: 13.5,
@@ -231,6 +231,25 @@ class _LoginPageState extends State<LoginPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    margin: const EdgeInsets.only(bottom: 18),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF7ED),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: const Color(0xFFFED7AA),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Mode demo: akun belum diverifikasi karena layanan autentikasi belum terhubung.',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: const Color(0xFF9A3412),
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ),
+
                                   // Kolom Nomor HP / Email
                                   _buildFieldLabel('Nomor HP / Email'),
                                   const SizedBox(height: 8),
@@ -281,7 +300,7 @@ class _LoginPageState extends State<LoginPage> {
                                         ).showSnackBar(
                                           const SnackBar(
                                             content: Text(
-                                              'Fitur Lupa Kata Sandi ditekan',
+                                              'Pemulihan kata sandi belum tersedia; diperlukan layanan autentikasi backend.',
                                             ),
                                             duration: Duration(seconds: 1),
                                           ),
@@ -315,7 +334,7 @@ class _LoginPageState extends State<LoginPage> {
                                         ),
                                       ),
                                       child: Text(
-                                        'Masuk',
+                                        'Lanjutkan ke Demo',
                                         style: GoogleFonts.plusJakartaSans(
                                           color: Colors.white,
                                           fontSize: 15,

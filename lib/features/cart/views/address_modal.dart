@@ -30,6 +30,16 @@ void showDeliveryAddressModal(
     },
   ];
 
+  final normalizedCurrentAddress = currentAddress.trim();
+  if (normalizedCurrentAddress.isNotEmpty &&
+      !addresses.any((item) => item['address'] == normalizedCurrentAddress)) {
+    addresses.insert(0, {
+      'label': 'Alamat Aktif',
+      'address': normalizedCurrentAddress,
+      'detail': 'Alamat kustom yang sedang digunakan',
+    });
+  }
+
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.white,
@@ -187,13 +197,7 @@ void showDeliveryAddressModal(
                 child: OutlinedButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Formulir Tambah Alamat Baru dibuka.'),
-                        backgroundColor: primaryGreen,
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
+                    _showAddCustomAddressDialog(context, onAddressSelected);
                   },
                   icon: const Icon(Icons.add_location_alt_outlined,
                       size: 18, color: primaryGreen),
@@ -219,5 +223,119 @@ void showDeliveryAddressModal(
       );
     },
   );
+}
+
+/// Dialog input manual alamat kustom baru
+void _showAddCustomAddressDialog(
+  BuildContext context,
+  Function(String newAddress)? onAddressSelected,
+) {
+  final controller = TextEditingController();
+  const Color primaryGreen = Color(0xFF16392A);
+  const Color textColorDark = Color(0xFF1E232A);
+  const Color borderColor = Color(0xFFE5E2D9);
+
+  showDialog<void>(
+    context: context,
+    builder: (dialogCtx) {
+      return AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Tambah Alamat Baru',
+          style: GoogleFonts.playfairDisplay(
+            color: textColorDark,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Masukkan alamat lengkap pengiriman:',
+              style: GoogleFonts.plusJakartaSans(
+                color: const Color(0xFF78716C),
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              maxLines: 2,
+              style: GoogleFonts.plusJakartaSans(
+                color: textColorDark,
+                fontSize: 13,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Contoh: Jl. Ijen No. 10, Malang',
+                filled: true,
+                fillColor: const Color(0xFFF9F8F3),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: primaryGreen, width: 1.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.plusJakartaSans(
+                color: const Color(0xFF78716C),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newAddr = controller.text.trim();
+              if (newAddr.isNotEmpty) {
+                if (onAddressSelected != null) {
+                  onAddressSelected(newAddr);
+                }
+                Navigator.pop(dialogCtx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Alamat pengiriman diubah ke: $newAddr'),
+                    backgroundColor: primaryGreen,
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryGreen,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              'Gunakan Alamat',
+              style: GoogleFonts.plusJakartaSans(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  ).whenComplete(controller.dispose);
 }
 
