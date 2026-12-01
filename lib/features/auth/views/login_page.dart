@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:flutter_application_ood/core/services/auth_api_service.dart';
+import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
+import 'package:flutter_application_ood/features/auth/views/email_verification_page.dart';
 import 'package:flutter_application_ood/features/auth/views/register_page.dart';
 import 'package:flutter_application_ood/features/home/views/home_page.dart';
 
@@ -21,6 +24,7 @@ class _LoginPageState extends State<LoginPage> {
 
   // State untuk toggle visibilitas kata sandi
   bool _obscurePassword = true;
+  bool _isSubmitting = false;
 
   // Skema warna sesuai desain Pasar Oro-Oro Dowo
   static const Color _primaryGreen = Color(0xFF16392A);
@@ -37,20 +41,18 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // Validator Nomor HP / Email
+  // Backend pembeli menerima email sebagai identifier.
   String? _validateIdentifier(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Nomor HP atau email wajib diisi';
+      return 'Email wajib diisi';
     }
 
     final input = value.trim();
 
     final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
 
-    final phoneRegex = RegExp(r'^\+?[0-9]{10,15}$');
-
-    if (!emailRegex.hasMatch(input) && !phoneRegex.hasMatch(input)) {
-      return 'Masukkan email atau nomor HP yang valid';
+    if (!emailRegex.hasMatch(input)) {
+      return 'Masukkan alamat email yang valid';
     }
 
     return null;
@@ -69,16 +71,59 @@ class _LoginPageState extends State<LoginPage> {
     return null;
   }
 
-  // Fungsi Login
-  void _login() {
+  Future<void> _login() async {
     FocusScope.of(context).unfocus();
 
-    if (_formKey.currentState!.validate()) {
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      final response = await AuthApiService.instance.login(
+        email: _identifierController.text,
+        password: _passwordController.text,
+      );
+      AuthApiService.instance.saveSession(response);
+      final data = response['data'] as Map<String, dynamic>;
+      final user = Map<String, dynamic>.from(data['user'] as Map);
+      await UserProfileManager.instance.setRegisteredUser(
+        name: user['nama'] as String? ?? '',
+        phone: user['telepon'] as String? ?? '',
+        email: user['email'] as String? ?? _identifierController.text.trim(),
+      );
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const HomePage()),
       );
+    } on ApiException catch (error) {
+      if (error.responseBody['perluVerifikasi'] == true) {
+        final email =
+            error.responseBody['email'] as String? ??
+            _identifierController.text.trim();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EmailVerificationPage(
+              email: email,
+              initialResendCooldownSeconds: 0,
+            ),
+          ),
+        );
+      } else {
+        _showLoginError(error.message);
+      }
+    } catch (error) {
+      _showLoginError('Login gagal: $error');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _showLoginError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -199,7 +244,7 @@ class _LoginPageState extends State<LoginPage> {
 
                               // Subjudul
                               Text(
-                                'Jelajahi Pasar Oro-Oro Dowo dalam mode demo.',
+                                'Masuk untuk mulai memesan kuliner Pasar Oro-Oro Dowo.',
                                 style: GoogleFonts.plusJakartaSans(
                                   color: const Color(0xFFBACBC2),
                                   fontSize: 13.5,
@@ -242,7 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                                     ),
                                     child: Text(
-                                      'Mode demo: akun belum diverifikasi karena layanan autentikasi belum terhubung.',
+                                      'Masuk menggunakan akun pembeli yang terdaftar dan sudah diverifikasi.',
                                       style: GoogleFonts.plusJakartaSans(
                                         color: const Color(0xFF9A3412),
                                         fontSize: 11.5,
@@ -251,12 +296,12 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
 
                                   // Kolom Nomor HP / Email
-                                  _buildFieldLabel('Nomor HP / Email'),
+                                  _buildFieldLabel('Email'),
                                   const SizedBox(height: 8),
 
                                   _buildTextField(
                                     controller: _identifierController,
-                                    hintText: 'Masukkan nomor HP atau email',
+                                    hintText: 'Masukkan email akun',
                                     keyboardType: TextInputType.emailAddress,
                                     validator: _validateIdentifier,
                                   ),
@@ -295,16 +340,15 @@ class _LoginPageState extends State<LoginPage> {
                                     alignment: Alignment.centerRight,
                                     child: GestureDetector(
                                       onTap: () {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Pemulihan kata sandi belum tersedia; diperlukan layanan autentikasi backend.',
-                                            ),
-                                            duration: Duration(seconds: 1),
-                                          ),
-                                        );
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Fitur lupa kata sandi belum dihubungkan ke API.',
+                                                ),
+                                                duration: Duration(seconds: 1),
+                                              ),
+                                            );
                                       },
                                       child: Text(
                                         'Lupa Kata Sandi?',
@@ -323,7 +367,7 @@ class _LoginPageState extends State<LoginPage> {
                                   SizedBox(
                                     height: 48,
                                     child: ElevatedButton(
-                                      onPressed: _login,
+                                      onPressed: _isSubmitting ? null : _login,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: _primaryGreen,
                                         elevation: 0,
@@ -333,14 +377,23 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                         ),
                                       ),
-                                      child: Text(
-                                        'Lanjutkan ke Demo',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
+                                      child: _isSubmitting
+                                          ? const SizedBox.square(
+                                              dimension: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : Text(
+                                              'Masuk',
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                    color: Colors.white,
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
                                     ),
                                   ),
 

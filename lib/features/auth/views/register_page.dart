@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_application_ood/core/services/auth_api_service.dart';
 import 'package:flutter_application_ood/features/auth/views/login_page.dart';
-import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
+import 'package:flutter_application_ood/features/auth/views/email_verification_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -20,6 +21,7 @@ class _RegisterPageState extends State<RegisterPage> {
   // State untuk visibilitas sandi dan persetujuan syarat & ketentuan
   bool _obscurePassword = true;
   bool _agreeToTerms = false;
+  bool _isSubmitting = false;
 
   // Skema warna sesuai desain Pasar Oro-Oro Dowo
   static const Color _primaryGreen = Color(0xFF16392A);
@@ -38,6 +40,72 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
+  Future<void> _register() async {
+    if (!_agreeToTerms) {
+      _showRegistrationMessage(
+        'Harap setujui Syarat & Ketentuan terlebih dahulu.',
+      );
+      return;
+    }
+
+    final name = _nameController.text.trim();
+    final phone = _whatsappController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (name.isEmpty || phone.isEmpty || email.isEmpty || password.isEmpty) {
+      _showRegistrationMessage('Lengkapi semua data pendaftaran.');
+      return;
+    }
+    if (!RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(email)) {
+      _showRegistrationMessage('Masukkan alamat email yang valid.');
+      return;
+    }
+    if (password.length < 8) {
+      _showRegistrationMessage('Kata sandi minimal 8 karakter.');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final response = await AuthApiService.instance.register(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+      );
+      final data = response['data'];
+      final mode = data is Map ? data['mode'] as String? ?? 'email' : 'email';
+      final expiry = data is Map
+          ? (data['menitBerlaku'] as num?)?.toInt() ?? 10
+          : 10;
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EmailVerificationPage(
+            email: email,
+            name: name,
+            phone: phone,
+            initialMode: mode,
+            expiryMinutes: expiry,
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      _showRegistrationMessage(error.message);
+    } catch (error) {
+      _showRegistrationMessage('Pendaftaran gagal: $error');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showRegistrationMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -47,9 +115,7 @@ class _RegisterPageState extends State<RegisterPage> {
           return SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-              ),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,8 +153,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                         height: 38,
                                         decoration: BoxDecoration(
                                           color: const Color(0x0FFFFFFF),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                           border: Border.all(
                                             color: const Color(0x33FFFFFF),
                                             width: 1,
@@ -260,8 +327,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                                 // Checkbox: Persetujuan Syarat & Ketentuan
                                 Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
                                     SizedBox(
                                       width: 24,
@@ -275,8 +341,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                           width: 1.5,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         onChanged: (value) {
                                           setState(() {
@@ -296,21 +363,21 @@ class _RegisterPageState extends State<RegisterPage> {
                                         child: RichText(
                                           text: TextSpan(
                                             text: 'Saya menyetujui ',
-                                            style:
-                                                GoogleFonts.plusJakartaSans(
+                                            style: GoogleFonts.plusJakartaSans(
                                               color: const Color(0xFF374151),
                                               fontSize: 12.5,
                                             ),
                                             children: [
                                               TextSpan(
                                                 text: 'Syarat & Ketentuan',
-                                                style: GoogleFonts
-                                                    .plusJakartaSans(
-                                                  color: _textColorDark,
-                                                  fontWeight: FontWeight.bold,
-                                                  decoration:
-                                                      TextDecoration.underline,
-                                                ),
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
+                                                      color: _textColorDark,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      decoration: TextDecoration
+                                                          .underline,
+                                                    ),
                                               ),
                                             ],
                                           ),
@@ -326,69 +393,30 @@ class _RegisterPageState extends State<RegisterPage> {
                                 SizedBox(
                                   height: 48,
                                   child: ElevatedButton(
-                                    onPressed: () {
-                                      if (!_agreeToTerms) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Harap setujui Syarat & Ketentuan terlebih dahulu.'),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
-                                        return;
-                                      }
-
-                                      // Simpan data pendaftaran ke UserProfileManager
-                                      UserProfileManager.instance.setRegisteredUser(
-                                        name: _nameController.text.trim(),
-                                        phone: _whatsappController.text.trim(),
-                                        email: _emailController.text.trim(),
-                                      );
-
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                          content:
-                                              Text('Data demo disimpan di perangkat. Pembuatan akun memerlukan backend.'),
-                                          duration: Duration(seconds: 1),
-                                        ),
-                                      );
-
-                                      // Navigasi kembali ke LoginPage setelah pendaftaran berhasil
-                                      final nav = Navigator.of(context);
-                                      Future.delayed(
-                                          const Duration(milliseconds: 600), () {
-                                        if (mounted) {
-                                          if (nav.canPop()) {
-                                            nav.pop();
-                                          } else {
-                                            nav.pushReplacement(
-                                              MaterialPageRoute(
-                                                builder: (context) =>
-                                                    const LoginPage(),
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      });
-                                    },
+                                    onPressed: _isSubmitting ? null : _register,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: _primaryGreen,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
-                                    child: Text(
-                                      'Simpan Data Demo',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
+                                    child: _isSubmitting
+                                        ? const SizedBox.square(
+                                            dimension: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : Text(
+                                            'Daftar dan Kirim Kode',
+                                            style: GoogleFonts.plusJakartaSans(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                   ),
                                 ),
 
@@ -420,8 +448,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                         children: [
                                           TextSpan(
                                             text: 'Masuk',
-                                            style:
-                                                GoogleFonts.plusJakartaSans(
+                                            style: GoogleFonts.plusJakartaSans(
                                               color: _textColorDark,
                                               fontWeight: FontWeight.bold,
                                               decoration:
@@ -501,10 +528,7 @@ class _RegisterPageState extends State<RegisterPage> {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       obscureText: obscureText,
-      style: GoogleFonts.plusJakartaSans(
-        color: _textColorDark,
-        fontSize: 13.5,
-      ),
+      style: GoogleFonts.plusJakartaSans(color: _textColorDark, fontSize: 13.5),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: GoogleFonts.plusJakartaSans(
@@ -513,8 +537,10 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
         filled: true,
         fillColor: Colors.white,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         suffixIcon: suffixIcon,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),

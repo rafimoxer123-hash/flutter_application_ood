@@ -65,23 +65,28 @@ class UserProfileManager extends ChangeNotifier {
   }
 
   /// Memperbarui nama dan nomor telepon dari modal Edit Profil
-  void updateProfile({required String name, required String phone}) {
-    bool hasChanged = false;
+  Future<void> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
+    final oldName = _name;
+    final oldPhone = _phone;
+    final trimmedName = name.trim();
+    final trimmedPhone = phone.trim();
 
-    if (name.trim().isNotEmpty && name.trim() != _name) {
-      _name = name.trim();
-      hasChanged = true;
-    }
+    if (trimmedName.isEmpty || trimmedPhone.isEmpty) return;
+    if (trimmedName == _name && trimmedPhone == _phone) return;
 
-    if (phone.trim().isNotEmpty && phone.trim() != _phone) {
-      _phone = phone.trim();
-      hasChanged = true;
+    _name = trimmedName;
+    _phone = trimmedPhone;
+    try {
+      await _persist();
+    } catch (_) {
+      _name = oldName;
+      _phone = oldPhone;
+      rethrow;
     }
-
-    if (hasChanged) {
-      unawaited(_persist());
-      notifyListeners();
-    }
+    notifyListeners();
   }
 
   /// Memperbarui alamat pengiriman utama
@@ -93,16 +98,27 @@ class UserProfileManager extends ChangeNotifier {
     }
   }
 
-  /// Menerima data pendaftaran baru dari RegisterPage
-  void setRegisteredUser({
+  /// Memperbarui profil lokal setelah pembeli berhasil masuk atau diverifikasi.
+  Future<void> setRegisteredUser({
     required String name,
     required String phone,
     String? email,
-  }) {
+  }) async {
+    final oldName = _name;
+    final oldPhone = _phone;
+    final oldEmail = _email;
+
     if (name.trim().isNotEmpty) _name = name.trim();
     if (phone.trim().isNotEmpty) _phone = phone.trim();
     if (email != null && email.trim().isNotEmpty) _email = email.trim();
-    unawaited(_persist());
+    try {
+      await _persist();
+    } catch (_) {
+      _name = oldName;
+      _phone = oldPhone;
+      _email = oldEmail;
+      rethrow;
+    }
     notifyListeners();
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_application_ood/core/services/auth_session.dart';
 import 'package:flutter_application_ood/features/auth/views/pusat_bantuan_page.dart';
 import 'package:flutter_application_ood/features/auth/views/login_page.dart';
 import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
@@ -564,15 +565,16 @@ class _AkunPageState extends State<AkunPage> {
                               scrollDirection: Axis.horizontal,
                               itemCount:
                                   FavoriteManager.instance.warungNames.length,
-                              separatorBuilder: (_, __) =>
+                              separatorBuilder: (_, _) =>
                                   const SizedBox(width: 12),
                               itemBuilder: (context, index) {
                                 final name =
                                     FavoriteManager.instance.warungNames[index];
                                 final warung = WarungRepository.instance
                                     .getWarungByName(name);
-                                if (warung == null)
+                                if (warung == null) {
                                   return const SizedBox.shrink();
+                                }
                                 return SizedBox(
                                   width: 138,
                                   child: Column(
@@ -603,7 +605,7 @@ class _AkunPageState extends State<AkunPage> {
                                                 child: Image.network(
                                                   warung.heroImageUrl,
                                                   fit: BoxFit.cover,
-                                                  errorBuilder: (_, __, ___) =>
+                                                  errorBuilder: (_, _, _) =>
                                                       Container(
                                                         color: Colors
                                                             .grey
@@ -767,6 +769,7 @@ class _AkunPageState extends State<AkunPage> {
                     child: OutlinedButton(
                       // Keluar akun dan kembali ke halaman Login
                       onPressed: () {
+                        AuthSession.instance.clear();
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
@@ -1277,18 +1280,32 @@ class _AkunPageState extends State<AkunPage> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (formKey.currentState!.validate()) {
-                          UserProfileManager.instance.updateProfile(
+                      onPressed: () async {
+                        final form = formKey.currentState;
+                        if (form == null || !form.validate()) return;
+
+                        try {
+                          await UserProfileManager.instance.updateProfile(
                             name: nameController.text.trim(),
                             phone: phoneController.text.trim(),
                           );
+                          if (!context.mounted || !bottomSheetContext.mounted) {
+                            return;
+                          }
                           Navigator.pop(bottomSheetContext);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Profil berhasil diperbarui!'),
                               backgroundColor: _primaryGreen,
                               duration: Duration(seconds: 2),
+                            ),
+                          );
+                        } catch (error) {
+                          if (!bottomSheetContext.mounted) return;
+                          ScaffoldMessenger.of(bottomSheetContext).showSnackBar(
+                            SnackBar(
+                              content: Text('Profil gagal disimpan: $error'),
+                              backgroundColor: Colors.red.shade700,
                             ),
                           );
                         }
