@@ -116,10 +116,48 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  // Hasil filter inferensi AI pencarian
+  // Hasil filter inferensi AI pencarian (sinkron instan + async dari backend AI)
+  AiSearchResult? _remoteAiResult;
+  String _remoteAiQuery = '';
+  bool _isAiSearching = false;
+  int _aiSearchSeq = 0;
+
   AiSearchResult get _currentAiResult {
     final query = _searchController.text.trim();
+    if (_remoteAiResult != null && _remoteAiQuery == query && query.isNotEmpty) {
+      return _remoteAiResult!;
+    }
     return AiSearchHelper.filterWarungs(query: query, allWarungs: _allWarungs);
+  }
+
+  Future<void> _runExternalAiSearch(String rawQuery) async {
+    final query = rawQuery.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _remoteAiResult = null;
+        _remoteAiQuery = '';
+        _isAiSearching = false;
+      });
+      return;
+    }
+
+    final seq = ++_aiSearchSeq;
+    setState(() {
+      _isAiSearching = true;
+    });
+
+    final result = await AiSearchHelper.filterWarungsWithAi(
+      query: query,
+      allWarungs: _allWarungs,
+    );
+    if (!mounted || seq != _aiSearchSeq) return;
+    if (_searchController.text.trim() != query) return;
+
+    setState(() {
+      _isAiSearching = false;
+      _remoteAiQuery = query;
+      _remoteAiResult = result;
+    });
   }
 
   @override
@@ -406,9 +444,18 @@ class _HomePageState extends State<HomePage> {
                               controller: _searchController,
                               focusNode: _searchFocus,
                               textInputAction: TextInputAction.search,
-                              onChanged: (_) => setState(() {}),
-                              // Enter/Cari: tutup daftar saran, hasil tetap tampil di bawah
-                              onSubmitted: (_) => _searchFocus.unfocus(),
+                              onChanged: (_) {
+                                if (_remoteAiResult != null) {
+                                  _remoteAiResult = null;
+                                  _remoteAiQuery = '';
+                                }
+                                setState(() {});
+                              },
+                              // Enter/Cari: tutup daftar saran & panggil AI backend
+                              onSubmitted: (value) {
+                                _searchFocus.unfocus();
+                                _runExternalAiSearch(value);
+                              },
                               // Ketuk di luar kolom/daftar saran: tutup daftar. Bawaan
                               // Flutter hanya melakukan ini di web/desktop, tidak di
                               // Android/iOS.
@@ -432,15 +479,29 @@ class _HomePageState extends State<HomePage> {
                                 contentPadding: const EdgeInsets.symmetric(
                                   vertical: 12,
                                 ),
-                                suffixIcon: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(Icons.clear, size: 18),
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          setState(() {});
-                                        },
+                                suffixIcon: _isAiSearching
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(12),
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Color(0xFF10B981),
+                                          ),
+                                        ),
                                       )
-                                    : null,
+                                    : _searchController.text.isNotEmpty
+                                        ? IconButton(
+                                            icon: const Icon(Icons.clear, size: 18),
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              _remoteAiResult = null;
+                                              _remoteAiQuery = '';
+                                              setState(() {});
+                                            },
+                                          )
+                                        : null,
                               ),
                             ),
                           ),
@@ -500,13 +561,20 @@ class _HomePageState extends State<HomePage> {
                           padding: const EdgeInsets.only(right: 8),
                           child: TapSurface(
                             onTap: () {
-                              setState(() {
-                                if (isSelected) {
+                              if (isSelected) {
+                                setState(() {
                                   _searchController.clear();
-                                } else {
+                                  _remoteAiResult = null;
+                                  _remoteAiQuery = '';
+                                });
+                              } else {
+                                setState(() {
                                   _searchController.text = chipText;
-                                }
-                              });
+                                  _remoteAiResult = null;
+                                  _remoteAiQuery = '';
+                                });
+                                _runExternalAiSearch(chipText);
+                              }
                             },
                             color: isSelected
                                 ? _primaryGreen
@@ -825,14 +893,37 @@ class _HomePageState extends State<HomePage> {
                             size: 16,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            aiResult.aiBadgeText,
-                            style: GoogleFonts.plusJakartaSans(
-                              color: _textColorDark,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
+                          Expanded(
+                            child: Text(
+                              aiResult.aiBadgeText,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textColorDark,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                              ),
                             ),
                           ),
+                          if (aiResult.fromExternalAi) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Gemini AI',
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: const Color(0xFF15803D),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 4),

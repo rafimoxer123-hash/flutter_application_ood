@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_application_ood/core/motion/motion.dart';
+import 'package:flutter_application_ood/core/services/ai_api_service.dart';
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
@@ -19,11 +20,15 @@ class AiSearchResult {
   /// pedas, ...), bukan pencarian kata kunci biasa
   final bool fromIntent;
 
+  /// true bila hasil berasal dari layanan AI backend (mis. Gemini Flash)
+  final bool fromExternalAi;
+
   AiSearchResult({
     required this.warungs,
     required this.aiBadgeText,
     required this.aiExplanation,
     this.fromIntent = true,
+    this.fromExternalAi = false,
   });
 }
 
@@ -192,6 +197,46 @@ class AiSearchHelper {
       fromIntent: false,
     );
   }
+
+  /// Pencarian Cerdas melalui backend AI (`POST /api/public/ai/search`).
+  /// Jika server AI tidak aktif/timeout, otomatis fallback ke [filterWarungs].
+  static Future<AiSearchResult> filterWarungsWithAi({
+    required String query,
+    required List<WarungModel> allWarungs,
+  }) async {
+    final cleanQuery = query.replaceAll('✨', '').trim();
+    if (cleanQuery.isEmpty) {
+      return filterWarungs(query: query, allWarungs: allWarungs);
+    }
+
+    try {
+      final apiResult = await AiApiService.instance.searchWarungs(
+        query: cleanQuery,
+      );
+      final byId = <int, WarungModel>{
+        for (final w in allWarungs)
+          if (w.id != null) w.id!: w,
+      };
+      final matched = <WarungModel>[];
+      for (final id in apiResult.warungIds) {
+        final w = byId[id];
+        if (w != null && !matched.contains(w)) {
+          matched.add(w);
+        }
+      }
+
+      return AiSearchResult(
+        warungs: matched,
+        aiBadgeText: apiResult.aiBadgeText,
+        aiExplanation: apiResult.aiExplanation,
+        fromIntent: true,
+        fromExternalAi: true,
+      );
+    } catch (_) {
+      // Fallback aman ke penyaringan lokal jika backend AI belum tersedia
+      return filterWarungs(query: query, allWarungs: allWarungs);
+    }
+  }
 }
 
 /// ============================================================================
@@ -245,10 +290,22 @@ class _AiCulinaryAssistantDialogState
     'Pedas Rempah',
   ];
 
-  // Status simulasi inferensi AI
+  // Catatan bebas opsional untuk prompt natural language ke Gemini Flash
+  final TextEditingController _noteController = TextEditingController();
+
+  // Status inferensi AI (Backend Gemini Flash + fallback lokal)
   bool _isLoading = false;
   bool _hasResult = false;
+  bool _usedExternalAi = false;
+  String _aiSourceLabel = 'Gemini Flash';
+  String? _aiSummary;
   List<Map<String, dynamic>> _recommendations = [];
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
 
   // Format mata uang Rupiah
   String _formatCurrency(int amount) {
@@ -319,41 +376,136 @@ class _AiCulinaryAssistantDialogState
     }
   }
 
-  // Simulasi pemrosesan rekomendasi berbasis AI
-  void _getAiRecommendations() {
+  /// Cocokkan DTO rekomendasi dari backend AI dengan katalog asli [WarungRepository]
+  /// agar foto, harga pasti, `productId`, dan `warungId` tetap valid saat dipesan.
+  List<Map<String, dynamic>> _resolveRecommendations(
+    List<AiMenuRecommendationDto> dtos,
+  ) {
+    final warungs = WarungRepository.instance.getAllWarungs();
+    final resolved = <Map<String, dynamic>>[];
+
+    for (final dto in dtos) {
+      WarungModel? matchedWarung;
+      WarungMenuItem? matchedMenu;
+
+      if (dto.warungId != null) {
+        for (final w in warungs) {
+          if (w.id == dto.warungId) {
+            matchedWarung = w;
+            break;
+          }
+        }
+      }
+
+      if (dto.productId != null) {
+        final searchScope =
+            matchedWarung != null ? [matchedWarung] : warungs;
+        for (final w in searchScope) {
+          for (final m in w.menus) {
+            if (m.productId == dto.productId) {
+              matchedWarung = w;
+              matchedMenu = m;
+              break;
+            }
+          }
+          if (matchedMenu != null) break;
+        }
+      }
+
+      if (matchedMenu == null && dto.name != null) {
+        final targetName = dto.name!.toLowerCase().trim();
+        final searchScope =
+            matchedWarung != null ? [matchedWarung] : warungs;
+        for (final w in searchScope) {
+          for (final m in w.menus) {
+            if (m.name.toLowerCase().trim() == targetName) {
+              matchedWarung = w;
+              matchedMenu = m;
+              break;
+            }
+          }
+          if (matchedMenu != null) break;
+        }
+      }
+
+      if (matchedWarung != null && matchedMenu != null) {
+        resolved.add({
+          'name': matchedMenu.name,
+          'warung': matchedWarung.name,
+          'price': matchedMenu.price,
+          'image': matchedMenu.imageUrl,
+          'productId': matchedMenu.productId,
+          'warungId': matchedWarung.id,
+          'aiReason': dto.aiReason,
+        });
+      }
+    }
+
+    return resolved;
+  }
+
+  List<Map<String, dynamic>> _filterLocalByBudget(
+    List<Map<String, dynamic>> items,
+  ) {
+    return items.where((item) {
+      final price = item['price'] as int;
+      switch (_selectedBudget) {
+        case '< Rp15.000':
+          return price < 15000;
+        case '< Rp20.000':
+          return price < 20000;
+        case 'Rp20.000 - Rp30.000':
+          return price >= 20000 && price <= 30000;
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
+  // Meminta rekomendasi ke AI backend (`POST /api/public/ai/recommend`),
+  // dengan fallback otomatis ke penyaringan lokal jika server AI belum aktif.
+  Future<void> _getAiRecommendations() async {
     setState(() {
       _isLoading = true;
       _hasResult = false;
+      _aiSummary = null;
     });
 
-    // TODO: [API Connection] Panggil LLM Backend / Gemini API Interaction
-    // Future<AiResponse> res = ApiService.getAiRecommendation(budget: _selectedBudget, taste: _selectedTaste);
-    Future.delayed(const Duration(milliseconds: 650), () {
+    try {
+      final response = await AiApiService.instance.recommendMenus(
+        budget: _selectedBudget,
+        taste: _selectedTaste,
+        note: _noteController.text,
+      );
+      final resolved = _resolveRecommendations(response.recommendations);
       if (!mounted) return;
 
-      // Rekomendasi diambil dari menu toko asli (backend) sesuai rasa yang
-      // dipilih, bukan data contoh. Kategori menu = kategori produk backend.
-      final results = _recommendFromStores(_selectedTaste);
+      if (resolved.isNotEmpty) {
+        setState(() {
+          _isLoading = false;
+          _hasResult = true;
+          _usedExternalAi = true;
+          _aiSourceLabel = response.source;
+          _aiSummary = response.summary;
+          _recommendations = resolved;
+        });
+        return;
+      }
+    } catch (_) {
+      // Fallback ke rekomendasi lokal di bawah
+    }
 
-      final filteredResults = results.where((item) {
-        final price = item['price'] as int;
-        switch (_selectedBudget) {
-          case '< Rp15.000':
-            return price < 15000;
-          case '< Rp20.000':
-            return price < 20000;
-          case 'Rp20.000 - Rp30.000':
-            return price >= 20000 && price <= 30000;
-          default:
-            return true;
-        }
-      }).toList();
-
-      setState(() {
-        _isLoading = false;
-        _hasResult = true;
-        _recommendations = filteredResults;
-      });
+    if (!mounted) return;
+    final localResults = _filterLocalByBudget(
+      _recommendFromStores(_selectedTaste),
+    );
+    setState(() {
+      _isLoading = false;
+      _hasResult = true;
+      _usedExternalAi = false;
+      _aiSourceLabel = 'Mode Lokal';
+      _aiSummary = null;
+      _recommendations = localResults;
     });
   }
 
@@ -416,7 +568,7 @@ class _AiCulinaryAssistantDialogState
                       Row(
                         children: [
                           Text(
-                            'Asisten Kuliner Demo',
+                            'Asisten Kuliner AI',
                             style: GoogleFonts.plusJakartaSans(
                               color: _textColorDark,
                               fontSize: 17,
@@ -430,13 +582,17 @@ class _AiCulinaryAssistantDialogState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDCFCE7),
+                              color: _hasResult && !_usedExternalAi
+                                  ? const Color(0xFFFEF3C7)
+                                  : const Color(0xFFDCFCE7),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'Demo',
+                              _hasResult ? _aiSourceLabel : 'Gemini Flash',
                               style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF15803D),
+                                color: _hasResult && !_usedExternalAi
+                                    ? const Color(0xFFB45309)
+                                    : const Color(0xFF15803D),
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -446,7 +602,7 @@ class _AiCulinaryAssistantDialogState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Pilih anggaran dan rasa untuk melihat rekomendasi contoh.',
+                        'Pilih anggaran, selera, atau tulis keinginanmu untuk rekomendasi AI.',
                         style: GoogleFonts.plusJakartaSans(
                           color: _textColorMuted,
                           fontSize: 12,
@@ -554,6 +710,52 @@ class _AiCulinaryAssistantDialogState
               }).toList(),
             ),
 
+            const SizedBox(height: 16),
+
+            // Bagian 3: Catatan Tambahan Opsional (Natural Language)
+            Text(
+              '3. Ada keinginan khusus? (opsional)',
+              style: GoogleFonts.plusJakartaSans(
+                color: _textColorDark,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _noteController,
+              textInputAction: TextInputAction.done,
+              style: GoogleFonts.plusJakartaSans(
+                color: _textColorDark,
+                fontSize: 12.5,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Misal: lagi pengen yang hangat berkuah, tidak terlalu pedas...',
+                hintStyle: GoogleFonts.plusJakartaSans(
+                  color: const Color(0xFF9CA3AF),
+                  fontSize: 11.5,
+                ),
+                filled: true,
+                fillColor: const Color(0xFFF9FAFB),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _borderColor),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _primaryGreen, width: 1.4),
+                ),
+              ),
+            ),
+
             const SizedBox(height: 20),
 
             // Tombol Picu Rekomendasi AI
@@ -581,8 +783,8 @@ class _AiCulinaryAssistantDialogState
                         ),
                   label: Text(
                     _isLoading
-                        ? 'Menyiapkan pilihan...'
-                        : 'Tampilkan Rekomendasi Contoh',
+                        ? 'AI sedang menganalisis...'
+                        : 'Carikan Rekomendasi AI',
                     style: GoogleFonts.plusJakartaSans(
                       color: Colors.white,
                       fontSize: 13.5,
@@ -611,23 +813,46 @@ class _AiCulinaryAssistantDialogState
                     size: 20,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Contoh menu yang sesuai pilihanmu:',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textColorDark,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      _usedExternalAi
+                          ? 'Rekomendasi AI untukmu:'
+                          : 'Pilihan menu yang sesuai (mode lokal):',
+                      style: GoogleFonts.plusJakartaSans(
+                        color: _textColorDark,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
               ),
+              if (_aiSummary != null && _aiSummary!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _aiSummary!,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textColorMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ] else if (!_usedExternalAi) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Endpoint AI backend belum aktif — menampilkan saringan lokal dari menu warung.',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: _textColorMuted,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               if (_recommendations.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Tidak ada contoh menu yang sesuai dengan anggaran ini. Coba pilih anggaran lain.',
+                    'Tidak ada menu yang sesuai dengan anggaran ini. Coba pilih anggaran lain.',
                     style: GoogleFonts.plusJakartaSans(
                       color: _textColorMuted,
                       fontSize: 12,
@@ -720,8 +945,8 @@ class _AiCulinaryAssistantDialogState
                                   child: ElevatedButton(
                                     onPressed: () {
                                       // Tambahkan menu rekomendasi AI ke keranjang
-                                      final added =
-                                          CartManager.instance.addItem(
+                                      final added = CartManager.instance
+                                          .addItem(
                                             name: item['name'] as String,
                                             price: item['price'] as int,
                                             imageUrl: item['image'] as String,

@@ -68,12 +68,50 @@ class _WarungListPageState extends State<WarungListPage> {
     super.dispose();
   }
 
+  AiSearchResult? _remoteAiResult;
+  String _remoteAiQuery = '';
+  bool _isAiSearching = false;
+  int _aiSearchSeq = 0;
+
+  Future<void> _runExternalAiSearch(String rawQuery) async {
+    final query = rawQuery.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _remoteAiResult = null;
+        _remoteAiQuery = '';
+        _isAiSearching = false;
+      });
+      return;
+    }
+
+    final seq = ++_aiSearchSeq;
+    setState(() {
+      _isAiSearching = true;
+    });
+
+    final result = await AiSearchHelper.filterWarungsWithAi(
+      query: query,
+      allWarungs: _allWarungs,
+    );
+    if (!mounted || seq != _aiSearchSeq) return;
+    if (_searchController.text.trim() != query) return;
+
+    setState(() {
+      _isAiSearching = false;
+      _remoteAiQuery = query;
+      _remoteAiResult = result;
+    });
+  }
+
   // Logika filter gabungan Kategori Tab dan AI Search
   AiSearchResult get _currentAiResult {
     final query = _searchController.text.trim();
 
     // Jika ada input search teks / chip AI yang aktif
     if (query.isNotEmpty) {
+      if (_remoteAiResult != null && _remoteAiQuery == query) {
+        return _remoteAiResult!;
+      }
       return AiSearchHelper.filterWarungs(
         query: query,
         allWarungs: _allWarungs,
@@ -283,7 +321,15 @@ class _WarungListPageState extends State<WarungListPage> {
                   ),
                   child: TextField(
                     controller: _searchController,
-                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) {
+                      if (_remoteAiResult != null) {
+                        _remoteAiResult = null;
+                        _remoteAiQuery = '';
+                      }
+                      setState(() {});
+                    },
+                    onSubmitted: _runExternalAiSearch,
                     style: GoogleFonts.plusJakartaSans(
                       color: _textColorDark,
                       fontSize: 13,
@@ -302,15 +348,29 @@ class _WarungListPageState extends State<WarungListPage> {
                       ),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, size: 18),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {});
-                              },
+                      suffixIcon: _isAiSearching
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF10B981),
+                                ),
+                              ),
                             )
-                          : null,
+                          : _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _remoteAiResult = null;
+                                    _remoteAiQuery = '';
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
                     ),
                   ),
                 ),
@@ -333,13 +393,20 @@ class _WarungListPageState extends State<WarungListPage> {
                       padding: const EdgeInsets.only(right: 8),
                       child: TapSurface(
                         onTap: () {
-                          setState(() {
-                            if (isSelected) {
+                          if (isSelected) {
+                            setState(() {
                               _searchController.clear();
-                            } else {
+                              _remoteAiResult = null;
+                              _remoteAiQuery = '';
+                            });
+                          } else {
+                            setState(() {
                               _searchController.text = chipText;
-                            }
-                          });
+                              _remoteAiResult = null;
+                              _remoteAiQuery = '';
+                            });
+                            _runExternalAiSearch(chipText);
+                          }
                         },
                         color: isSelected
                             ? _primaryGreen
