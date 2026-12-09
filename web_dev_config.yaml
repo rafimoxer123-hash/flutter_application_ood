@@ -1,0 +1,13 @@
+# Konfigurasi server dev Flutter web (dibaca oleh `flutter run -d chrome`).
+#
+# Port dikunci ke 5001 karena:
+# - backend hanya mengizinkan origin tertentu di production (CORS_ORIGINS),
+# - Google Sign-In hanya menerima origin yang terdaftar persis, termasuk
+#   port-nya (Google Cloud Console → Authorized JavaScript origins:
+#   http://localhost dan http://localhost:5001).
+# Selalu hentikan sesi flutter run lama (tekan q) sebelum menjalankan yang
+# baru: di Windows dua server bisa sama-sama memakai port 5001 tanpa error,
+# sehingga browser bisa tersambung ke sesi lama.
+server:
+  host: localhost
+  port: 5001

@@ -13,7 +13,17 @@ import 'package:flutter_application_ood/features/warung/repositories/warung_repo
 /// ============================================================================
 class CartManager extends ChangeNotifier {
   static final CartManager instance = CartManager._internal();
-  CartManager._internal();
+  CartManager._internal() {
+    // Data toko datang belakangan: item keranjang lama dihubungkan ke produk
+    // backend begitu daftar toko selesai dimuat
+    _repository.addListener(_onRepositoryChanged);
+  }
+
+  void _onRepositoryChanged() {
+    if (_repository.loadedFromApi && !_repository.isLoading) {
+      linkMissingProductIds();
+    }
+  }
 
   // Dependensi ke Repository Layer
   final WarungRepository _repository = WarungRepository.instance;
@@ -56,6 +66,8 @@ class CartManager extends ChangeNotifier {
         );
     }
     notifyListeners();
+    // Bila data toko sudah dimuat lebih dulu, hubungkan item lama sekarang
+    _onRepositoryChanged();
   }
 
   // Cek jumlah porsi dari menu tertentu
@@ -68,7 +80,9 @@ class CartManager extends ChangeNotifier {
     return index >= 0 ? _items[index].quantity : 0;
   }
 
-  // Menambahkan item ke keranjang atau memperbarui jika sudah ada
+  // Menambahkan item ke keranjang atau memperbarui jika sudah ada.
+  // [productId]/[warungId] diisi untuk menu dari backend (bisa dipesan ke
+  // warung); menu contoh (demo) membiarkannya null.
   bool addItem({
     required String name,
     required int price,
@@ -76,6 +90,8 @@ class CartManager extends ChangeNotifier {
     String imageUrl = '',
     String warungName = 'Sego Liwet Bakar Kemangi',
     int quantity = 1,
+    int? productId,
+    int? warungId,
   }) {
     if (quantity <= 0 || price <= 0 || name.trim().isEmpty) return false;
 
@@ -87,7 +103,14 @@ class CartManager extends ChangeNotifier {
       (item) => item.name == name && item.warungName == resolvedWarungName,
     );
     if (index >= 0) {
-      _items[index].quantity += quantity;
+      final existing = _items[index];
+      // Item lama tanpa ID produk ikut dilengkapi bila menu yang sama
+      // ditambahkan lagi dari data backend
+      _items[index] = existing.copyWith(
+        quantity: existing.quantity + quantity,
+        productId: existing.productId ?? productId,
+        warungId: existing.warungId ?? warungId ?? warung?.id,
+      );
     } else {
       _items.add(
         CartItem(
@@ -98,6 +121,8 @@ class CartManager extends ChangeNotifier {
           imageUrl: imageUrl,
           warungName: resolvedWarungName,
           quantity: quantity,
+          productId: productId,
+          warungId: warungId ?? warung?.id,
         ),
       );
     }
@@ -135,6 +160,38 @@ class CartManager extends ChangeNotifier {
     // TODO: [API Connection] Hapus item keranjang di backend (DELETE /api/v1/cart/items/{id})
     unawaited(_persist());
     notifyListeners();
+  }
+
+  /// Melengkapi ID produk item keranjang lama (disimpan sebelum aplikasi
+  /// mencatat productId) dari data toko backend yang sudah dimuat. Item hanya
+  /// dihubungkan bila warung, nama menu, DAN harganya sama persis, agar menu
+  /// contoh tidak tertukar dengan produk lain. Mengembalikan jumlah item yang
+  /// berhasil dihubungkan.
+  int linkMissingProductIds() {
+    var linked = 0;
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      if (item.productId != null) continue;
+      final warung = _repository.getWarungByName(item.warungName);
+      if (warung == null || warung.id == null) continue;
+      for (final menu in warung.menus) {
+        if (menu.productId != null &&
+            menu.name == item.name &&
+            menu.price == item.price) {
+          _items[i] = item.copyWith(
+            productId: menu.productId,
+            warungId: warung.id,
+          );
+          linked++;
+          break;
+        }
+      }
+    }
+    if (linked > 0) {
+      unawaited(_persist());
+      notifyListeners();
+    }
+    return linked;
   }
 
   // Mengosongkan keranjang setelah transaksi selesai

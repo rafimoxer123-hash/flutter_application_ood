@@ -3,11 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_application_ood/features/warung/views/detail_warung_page.dart';
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
+import 'package:flutter_application_ood/features/warung/views/warung_load_status.dart';
 import 'package:flutter_application_ood/features/home/views/notifikasi_page.dart';
 import 'package:flutter_application_ood/features/home/views/main_tab_controller.dart';
+import 'package:flutter_application_ood/features/home/views/widgets/app_bottom_nav.dart';
 import 'package:flutter_application_ood/features/cart/views/address_modal.dart';
 import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 import 'package:flutter_application_ood/core/services/ai_assistant_service.dart';
+import 'package:flutter_application_ood/core/navigation/page_memory.dart';
+import 'package:flutter_application_ood/core/navigation/page_registry.dart';
+import 'package:flutter_application_ood/core/motion/motion.dart';
 
 class WarungListPage extends StatefulWidget {
   final bool isEmbedded;
@@ -42,10 +47,23 @@ class _WarungListPageState extends State<WarungListPage> {
   static const Color _borderColor = Color(0xFFE5E2D9);
 
   // Sumber data daftar warung kuliner terpusat melalui Repository Layer
-  final List<WarungModel> _allWarungs = WarungRepository.instance.getAllWarungs();
+  // Selalu dibaca terbaru dari repository (mis. rating baru setelah diulas)
+  List<WarungModel> get _allWarungs =>
+      WarungRepository.instance.getAllWarungs();
+
+  void _onWarungsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WarungRepository.instance.addListener(_onWarungsChanged);
+  }
 
   @override
   void dispose() {
+    WarungRepository.instance.removeListener(_onWarungsChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -65,8 +83,7 @@ class _WarungListPageState extends State<WarungListPage> {
     // Jika filter kategori aktif
     if (_selectedCategory != 'Semua') {
       final categoryFiltered = _allWarungs
-          .where((w) =>
-              w.category.toLowerCase() == _selectedCategory.toLowerCase())
+          .where((w) => w.hasCategory(_selectedCategory))
           .toList();
       return AiSearchResult(
         warungs: categoryFiltered,
@@ -79,7 +96,9 @@ class _WarungListPageState extends State<WarungListPage> {
     return AiSearchResult(
       warungs: _allWarungs,
       aiBadgeText: 'Semua Warung Aktif',
-      aiExplanation: '40+ warung kuliner aktif dan siap melayani pesanan hari ini.',
+      // Jumlah mengikuti warung yang benar-benar terdaftar (data backend)
+      aiExplanation:
+          '${_allWarungs.length} warung kuliner aktif dan siap melayani pesanan hari ini.',
     );
   }
 
@@ -88,454 +107,445 @@ class _WarungListPageState extends State<WarungListPage> {
     final aiResult = _currentAiResult;
     final warungList = aiResult.warungs;
 
-    return Scaffold(
-      backgroundColor: _bodyBackground,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ==========================================
-            // 1. TOP BAR (Logo Brand & 3 Tombol Aksi)
-            // ==========================================
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Logo + Nama Pasar
-                  Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: _primaryGreen,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Transform.rotate(
-                          angle: -0.2,
-                          child: const Icon(
-                            Icons.eco_rounded,
-                            color: Color(0xFF86EFAC),
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Pasar Oro-Oro Dowo',
-                        style: GoogleFonts.playfairDisplay(
-                          color: _textColorDark,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // 3 Tombol Aksi (Notifikasi, Keranjang, Profil)
-                  Row(
-                    children: [
-                      _buildTopCircleButton(
-                        icon: Icons.notifications_active_outlined,
-                        iconColor: const Color(0xFFD97706),
-                        // Navigasi ke Halaman Notifikasi
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const NotifikasiPage(),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _buildTopCircleButton(
-                        icon: Icons.shopping_basket_outlined,
-                        iconColor: const Color(0xFF78716C),
-                        // Berpindah ke Halaman Keranjang
-                        onTap: () {
-                          MainTabController.switchTab(2);
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _buildTopCircleButton(
-                        icon: Icons.person_outline_rounded,
-                        iconColor: const Color(0xFF2563EB),
-                        // Berpindah ke Halaman Akun
-                        onTap: () {
-                          MainTabController.switchTab(3);
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // Header Alamat Pengiriman Interaktif
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AnimatedBuilder(
-                animation: UserProfileManager.instance,
-                builder: (context, _) {
-                  return InkWell(
-                    onTap: () => showDeliveryAddressModal(
-                      context,
-                      currentAddress: UserProfileManager.instance.address,
-                      onAddressSelected: (newAddress) {
-                        UserProfileManager.instance.updateAddress(newAddress);
-                      },
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _borderColor),
-                      ),
+    // Diingat agar setelah browser di-refresh halaman ini dibuka kembali.
+    // Versi tab di dalam HomePage tidak dicatat (HomePage yang mencatat tab).
+    return RememberPage(
+      name: PageNames.warungList,
+      enabled: !widget.isEmbedded,
+      child: Scaffold(
+        backgroundColor: _bodyBackground,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ==========================================
+              // 1. TOP BAR (Logo Brand & 3 Tombol Aksi)
+              // ==========================================
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Logo + Nama Pasar
+                    Expanded(
                       child: Row(
                         children: [
-                          const Icon(Icons.location_on,
-                              color: Color(0xFFE11D48), size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                text: 'Dikirim ke ',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: _textColorMuted,
-                                  fontSize: 11.5,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: UserProfileManager.instance.address,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: _textColorDark,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' ▾'),
-                                ],
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: _primaryGreen,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Transform.rotate(
+                              angle: -0.2,
+                              child: const Icon(
+                                Icons.eco_rounded,
+                                color: Color(0xFF86EFAC),
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'Pasar Oro-Oro Dowo',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textColorDark,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
+                    const SizedBox(width: 8),
 
-            const SizedBox(height: 10),
-
-            // ==========================================
-            // 2. FITUR AI: SEARCH BAR PENCARIAN CERDAS
-            // ==========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _borderColor),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  style: GoogleFonts.plusJakartaSans(
-                    color: _textColorDark,
-                    fontSize: 13,
-                  ),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(
-                      Icons.auto_awesome,
-                      color: Color(0xFF10B981),
-                      size: 18,
+                    // 3 Tombol Aksi (Notifikasi, Keranjang, Profil)
+                    Row(
+                      children: [
+                        _buildTopCircleButton(
+                          icon: Icons.notifications_active_outlined,
+                          iconColor: const Color(0xFFD97706),
+                          // Navigasi ke Halaman Notifikasi
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const NotifikasiPage(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildTopCircleButton(
+                          icon: Icons.shopping_basket_outlined,
+                          iconColor: const Color(0xFF78716C),
+                          // Berpindah ke Halaman Keranjang
+                          onTap: () {
+                            MainTabController.switchTab(2);
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _buildTopCircleButton(
+                          icon: Icons.person_outline_rounded,
+                          iconColor: const Color(0xFF2563EB),
+                          // Berpindah ke Halaman Akun
+                          onTap: () {
+                            MainTabController.switchTab(3);
+                          },
+                        ),
+                      ],
                     ),
-                    hintText: "Pencarian Cerdas AI: cari sarapan, menu murah...",
-                    hintStyle: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFF9CA3AF),
-                      fontSize: 12,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
-                  ),
+                  ],
                 ),
               ),
-            ),
 
-            const SizedBox(height: 10),
-
-            // Chip Saran Cepat AI
-            SizedBox(
-              height: 32,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
+              // Header Alamat Pengiriman Interaktif
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: AiSearchHelper.aiSuggestionChips.length,
-                itemBuilder: (context, index) {
-                  final chipText = AiSearchHelper.aiSuggestionChips[index];
-                  final isSelected = _searchController.text == chipText;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _searchController.clear();
-                          } else {
-                            _searchController.text = chipText;
-                          }
-                        });
-                      },
-                      borderRadius: BorderRadius.circular(16),
+                child: AnimatedBuilder(
+                  animation: UserProfileManager.instance,
+                  builder: (context, _) {
+                    // TapSurface: riak terlihat di atas latar putih dan bar
+                    // mengecil sedikit saat ditekan
+                    return TapSurface(
+                      onTap: () => showDeliveryAddressModal(
+                        context,
+                        currentAddress: UserProfileManager.instance.address,
+                        onAddressSelected: (newAddress) {
+                          UserProfileManager.instance.updateAddress(newAddress);
+                        },
+                      ),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: const BorderSide(color: _borderColor),
+                      pressedScale: 0.98,
                       child: Container(
+                        width: double.infinity,
+                        // 12/8 ditambah 1 px pengganti tebal garis tepi, yang
+                        // kini digambar TapSurface tanpa menggeser isi
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
+                          horizontal: 13,
+                          vertical: 9,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on,
+                              color: Color(0xFFE11D48),
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: RichText(
+                                text: TextSpan(
+                                  text: 'Dikirim ke ',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: _textColorMuted,
+                                    fontSize: 11.5,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: UserProfileManager.instance.address,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: _textColorDark,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const TextSpan(text: ' ▾'),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // ==========================================
+              // 2. FITUR AI: SEARCH BAR PENCARIAN CERDAS
+              // ==========================================
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _borderColor),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    style: GoogleFonts.plusJakartaSans(
+                      color: _textColorDark,
+                      fontSize: 13,
+                    ),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(
+                        Icons.auto_awesome,
+                        color: Color(0xFF10B981),
+                        size: 18,
+                      ),
+                      hintText:
+                          "Pencarian Cerdas AI: cari sarapan, menu murah...",
+                      hintStyle: GoogleFonts.plusJakartaSans(
+                        color: const Color(0xFF9CA3AF),
+                        fontSize: 12,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Chip Saran Cepat AI
+              SizedBox(
+                height: 32,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: AiSearchHelper.aiSuggestionChips.length,
+                  itemBuilder: (context, index) {
+                    final chipText = AiSearchHelper.aiSuggestionChips[index];
+                    final isSelected = _searchController.text == chipText;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: TapSurface(
+                        onTap: () {
+                          setState(() {
+                            if (isSelected) {
+                              _searchController.clear();
+                            } else {
+                              _searchController.text = chipText;
+                            }
+                          });
+                        },
+                        color: isSelected
+                            ? _primaryGreen
+                            : const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(16),
+                        border: BorderSide(
                           color: isSelected
                               ? _primaryGreen
-                              : const Color(0xFFF0FDF4),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isSelected
-                                ? _primaryGreen
-                                : const Color(0xFFBBF7D0),
+                              : const Color(0xFFBBF7D0),
+                        ),
+                        child: Padding(
+                          // 10/6 ditambah 1 px pengganti tebal garis tepi,
+                          // yang kini digambar TapSurface tanpa menggeser isi
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
                           ),
-                        ),
-                        child: Text(
-                          chipText,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: isSelected
-                                ? Colors.white
-                                : const Color(0xFF166534),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ==========================================
-            // 3. HEADER JUDUL & KATEGORI FILTER
-            // ==========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Peta Warung Kuliner',
-                        style: GoogleFonts.playfairDisplay(
-                          color: _textColorDark,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDCFCE7),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${warungList.length} warung',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFF15803D),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    aiResult.aiExplanation,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _textColorMuted,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Kategori Chips (Semua, Makanan Berat, Sate & Bakar, Jajanan Manis, Kopi)
-            SizedBox(
-              height: 36,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _categories.length,
-                itemBuilder: (context, index) {
-                  final cat = _categories[index];
-                  final isSelected = _selectedCategory == cat;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(cat),
-                      selected: isSelected,
-                      selectedColor: _primaryGreen,
-                      backgroundColor: Colors.white,
-                      labelStyle: GoogleFonts.plusJakartaSans(
-                        color: isSelected ? Colors.white : _textColorDark,
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w500,
-                      ),
-                      side: BorderSide(
-                        color: isSelected ? _primaryGreen : _borderColor,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedCategory = cat;
-                            _searchController.clear();
-                          });
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // ==========================================
-            // 4. DAFTAR KARTU WARUNG
-            // ==========================================
-            Expanded(
-              child: warungList.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.storefront_outlined,
-                              size: 48, color: Colors.grey),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Tidak ada warung yang cocok dengan kriteria',
+                          child: Text(
+                            chipText,
                             style: GoogleFonts.plusJakartaSans(
-                              color: _textColorDark,
-                              fontSize: 13,
+                              color: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF166534),
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _selectedCategory = 'Semua';
-                              });
-                            },
-                            child: const Text('Reset Pencarian'),
-                          ),
-                        ],
+                        ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                      itemCount: warungList.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final warung = warungList[index];
-                        return _buildWarungCard(warung);
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-
-      // Bottom Navigation Bar
-      bottomNavigationBar: widget.isEmbedded
-          ? null
-          : Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  top: BorderSide(color: _borderColor, width: 1),
+                    );
+                  },
                 ),
               ),
-              child: BottomNavigationBar(
+
+              const SizedBox(height: 12),
+
+              // ==========================================
+              // 3. HEADER JUDUL & KATEGORI FILTER
+              // ==========================================
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Peta Warung Kuliner',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: _textColorDark,
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${warungList.length} warung',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: const Color(0xFF15803D),
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      aiResult.aiExplanation,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: _textColorMuted,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Kategori Chips (Semua, Makanan Berat, Sate & Bakar, Jajanan Manis, Kopi)
+              SizedBox(
+                height: 36,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _categories.length,
+                  itemBuilder: (context, index) {
+                    final cat = _categories[index];
+                    final isSelected = _selectedCategory == cat;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(cat),
+                        selected: isSelected,
+                        selectedColor: _primaryGreen,
+                        backgroundColor: Colors.white,
+                        labelStyle: GoogleFonts.plusJakartaSans(
+                          color: isSelected ? Colors.white : _textColorDark,
+                          fontSize: 12,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                        ),
+                        side: BorderSide(
+                          color: isSelected ? _primaryGreen : _borderColor,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _selectedCategory = cat;
+                              _searchController.clear();
+                            });
+                          }
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // ==========================================
+              // 4. DAFTAR KARTU WARUNG
+              // ==========================================
+              Expanded(
+                child: warungList.isEmpty && _allWarungs.isEmpty
+                    // Belum ada data dari backend: memuat / gagal + coba lagi
+                    ? const SingleChildScrollView(child: WarungLoadStatus())
+                    : warungList.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.storefront_outlined,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Tidak ada warung yang cocok dengan kriteria',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: _textColorDark,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _selectedCategory = 'Semua';
+                                });
+                              },
+                              child: const Text('Reset Pencarian'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                        itemCount: warungList.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final warung = warungList[index];
+                          return _buildWarungCard(warung);
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+
+        // Bottom Navigation Bar
+        bottomNavigationBar: widget.isEmbedded
+            ? null
+            : AppBottomNav(
                 currentIndex: _currentNavIndex,
                 onTap: (index) {
                   MainTabController.switchTab(index);
                 },
-                backgroundColor: Colors.white,
-                type: BottomNavigationBarType.fixed,
-                selectedItemColor: _primaryGreen,
-                unselectedItemColor: const Color(0xFF9CA3AF),
-                selectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-                unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home_filled),
-                    label: 'Beranda',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.storefront_rounded),
-                    label: 'Warung',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.shopping_basket_outlined),
-                    label: 'Keranjang',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.person_outline),
-                    label: 'Akun',
-                  ),
-                ],
               ),
-            ),
+      ),
     );
   }
 
   // Widget Kartu Warung Kuliner
   Widget _buildWarungCard(WarungModel warung) {
-    return Material(
+    final card = Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
@@ -576,7 +586,10 @@ class _WarungListPageState extends State<WarungListPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 4,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -601,7 +614,7 @@ class _WarungListPageState extends State<WarungListPage> {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '${warung.rating}',
+                            warung.ratingWithCount,
                             style: GoogleFonts.plusJakartaSans(
                               color: _textColorDark,
                               fontSize: 11.5,
@@ -621,7 +634,9 @@ class _WarungListPageState extends State<WarungListPage> {
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF3F4F6),
                           borderRadius: BorderRadius.circular(6),
@@ -652,6 +667,8 @@ class _WarungListPageState extends State<WarungListPage> {
         ),
       ),
     );
+    // Efek tekan: kartu mengecil sedikit lalu memantul kembali
+    return PressableScale(pressedScale: 0.98, child: card);
   }
 
   // Helper Widget: Tombol Bulat di Atas
@@ -660,17 +677,15 @@ class _WarungListPageState extends State<WarungListPage> {
     required Color iconColor,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    // TapSurface: riak terlihat di atas lingkaran putih dan tombol mengecil
+    // sedikit saat ditekan
+    return TapSurface(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
+      color: Colors.white,
+      shape: const CircleBorder(side: BorderSide(color: _borderColor)),
+      child: SizedBox(
         width: 32,
         height: 32,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          border: Border.all(color: _borderColor),
-        ),
         child: Icon(icon, color: iconColor, size: 16),
       ),
     );

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_application_ood/core/motion/motion.dart';
+import 'package:flutter_application_ood/core/navigation/page_memory.dart';
+import 'package:flutter_application_ood/core/navigation/page_registry.dart';
 import 'package:flutter_application_ood/core/services/auth_api_service.dart';
 import 'package:flutter_application_ood/features/auth/viewmodels/user_profile_manager.dart';
 import 'package:flutter_application_ood/features/home/views/home_page.dart';
@@ -135,93 +138,108 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
   @override
   Widget build(BuildContext context) {
     final developmentMode = widget.initialMode == 'log';
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9F8F3),
-      appBar: AppBar(
-        backgroundColor: _primaryGreen,
-        foregroundColor: Colors.white,
-        title: const Text('Verifikasi Email'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const SizedBox(height: 28),
-          const Icon(
-            Icons.mark_email_read_outlined,
-            color: _primaryGreen,
-            size: 64,
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Masukkan kode verifikasi',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.bold, color: _primaryGreen),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Kode 6 digit dikirim ke ${widget.email}. Kode berlaku ${widget.expiryMinutes} menit.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.black54, height: 1.5),
-          ),
-          if (developmentMode) ...[
-            const SizedBox(height: 14),
-            const Text(
-              'Mode pengembangan: cek terminal backend untuk melihat kode.',
+    // Dicatat agar halaman ini dibuka kembali setelah browser di-refresh
+    return RememberPage(
+      name: PageNames.emailVerification,
+      args: {
+        'email': widget.email,
+        'mode': widget.initialMode,
+        'name': widget.name,
+        'phone': widget.phone,
+        'expiryMinutes': widget.expiryMinutes,
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF9F8F3),
+        appBar: AppBar(
+          backgroundColor: _primaryGreen,
+          foregroundColor: Colors.white,
+          title: const Text('Verifikasi Email'),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 28),
+            const Icon(
+              Icons.mark_email_read_outlined,
+              color: _primaryGreen,
+              size: 64,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Masukkan kode verifikasi',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF9A3412), fontSize: 12),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold, color: _primaryGreen),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Kode 6 digit dikirim ke ${widget.email}. Kode berlaku ${widget.expiryMinutes} menit.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.black54, height: 1.5),
+            ),
+            if (developmentMode) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'Mode pengembangan: cek terminal backend untuk melihat kode.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF9A3412), fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 28),
+            TextField(
+              controller: _codeController,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              maxLength: 6,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Kode verifikasi',
+                hintText: '123456',
+                counterText: '',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            PressableScale(
+              pressedScale: 0.98,
+              enabled: !_isVerifying,
+              child: SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _isVerifying ? null : _verify,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: _isVerifying
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Verifikasi dan Masuk'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: _isResending || _resendSeconds > 0 ? null : _resend,
+              child: _isResending
+                  ? const Text('Mengirim ulang...')
+                  : Text(
+                      _resendSeconds > 0
+                          ? 'Kirim ulang kode ($_resendSeconds dtk)'
+                          : 'Kirim ulang kode',
+                    ),
             ),
           ],
-          const SizedBox(height: 28),
-          TextField(
-            controller: _codeController,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            maxLength: 6,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
-            decoration: const InputDecoration(
-              labelText: 'Kode verifikasi',
-              hintText: '123456',
-              counterText: '',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 48,
-            child: ElevatedButton(
-              onPressed: _isVerifying ? null : _verify,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryGreen,
-                foregroundColor: Colors.white,
-              ),
-              child: _isVerifying
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text('Verifikasi dan Masuk'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: _isResending || _resendSeconds > 0 ? null : _resend,
-            child: _isResending
-                ? const Text('Mengirim ulang...')
-                : Text(
-                    _resendSeconds > 0
-                        ? 'Kirim ulang kode ($_resendSeconds dtk)'
-                        : 'Kirim ulang kode',
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }

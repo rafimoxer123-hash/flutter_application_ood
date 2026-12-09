@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_application_ood/core/motion/motion.dart';
 import 'package:flutter_application_ood/features/warung/models/warung_model.dart';
 import 'package:flutter_application_ood/features/cart/viewmodels/cart_manager.dart';
+import 'package:flutter_application_ood/features/warung/repositories/warung_repository.dart';
 
 /// ============================================================================
 /// MODEL & LOGIKA PENCARIAN CERDAS AI (SMART NATURAL LANGUAGE SEARCH)
@@ -13,10 +15,15 @@ class AiSearchResult {
   final String aiBadgeText;
   final String aiExplanation;
 
+  /// true bila hasil berasal dari intensi (murah, sarapan, manis, kopi,
+  /// pedas, ...), bukan pencarian kata kunci biasa
+  final bool fromIntent;
+
   AiSearchResult({
     required this.warungs,
     required this.aiBadgeText,
     required this.aiExplanation,
+    this.fromIntent = true,
   });
 }
 
@@ -43,7 +50,9 @@ class AiSearchHelper {
       return AiSearchResult(
         warungs: allWarungs,
         aiBadgeText: 'Semua Warung Aktif',
-        aiExplanation: 'Menampilkan seluruh 40+ warung kuliner aktif di Pasar Oro-Oro Dowo.',
+        aiExplanation:
+            'Menampilkan seluruh ${allWarungs.length} warung kuliner aktif di Pasar Oro-Oro Dowo.',
+        fromIntent: false,
       );
     }
 
@@ -93,7 +102,7 @@ class AiSearchHelper {
         cleanQuery.contains('sore') ||
         cleanQuery.contains('klepon')) {
       final matched = allWarungs.where((w) {
-        return w.category == 'Jajanan Manis' ||
+        return w.hasCategory('Jajanan Manis') ||
             w.menus.any(
               (m) =>
                   m.name.toLowerCase().contains('klepon') ||
@@ -118,7 +127,7 @@ class AiSearchHelper {
         cleanQuery.contains('minum') ||
         cleanQuery.contains('segar')) {
       final matched = allWarungs.where((w) {
-        return w.category == 'Kopi & Minuman' ||
+        return w.hasCategory('Kopi & Minuman') ||
             w.menus.any(
               (m) =>
                   m.name.toLowerCase().contains('kopi') ||
@@ -143,8 +152,8 @@ class AiSearchHelper {
         cleanQuery.contains('sate') ||
         cleanQuery.contains('bakar')) {
       final matched = allWarungs.where((w) {
-        return w.category == 'Makanan Berat' ||
-            w.category == 'Sate & Bakar' ||
+        return w.hasCategory('Makanan Berat') ||
+            w.hasCategory('Sate & Bakar') ||
             w.menus.any(
               (m) =>
                   m.name.toLowerCase().contains('bakar') ||
@@ -180,6 +189,7 @@ class AiSearchHelper {
       aiExplanation: matched.isNotEmpty
           ? 'Ditemukan ${matched.length} warung yang cocok dengan kata kunci.'
           : 'Tidak ada warung yang cocok persis. Coba kata kunci lain atau pilih saran cepat di atas.',
+      fromIntent: false,
     );
   }
 }
@@ -249,6 +259,66 @@ class _AiCulinaryAssistantDialogState
     return 'Rp$formatted';
   }
 
+  /// Menu dari toko asli yang cocok dengan [taste]:
+  /// - Gurih & Kenyang → Makanan Berat (makanan utama, lauk)
+  /// - Manis & Legit → Jajanan Manis (jajanan pasar)
+  /// - Segar & Dingin → Kopi & Minuman
+  /// - Pedas Rempah → menu bernama pedas/sambal/bakar/rawon/dst., atau
+  ///   Makanan Berat bila tidak ada
+  /// Diurutkan dari warung dengan rating tertinggi, maks. 4 menu.
+  List<Map<String, dynamic>> _recommendFromStores(String taste) {
+    final warungs = [...WarungRepository.instance.getAllWarungs()]
+      ..sort((a, b) => b.rating.compareTo(a.rating));
+    const pedas = [
+      'pedas',
+      'sambal',
+      'balado',
+      'rica',
+      'geprek',
+      'bakar',
+      'rawon',
+      'cabai',
+      'setan',
+    ];
+
+    bool inCategory(WarungMenuItem m, String category) =>
+        WarungRepository.appCategoryOf(m.description) == category;
+
+    List<Map<String, dynamic>> pick(bool Function(WarungMenuItem) match) => [
+      for (final w in warungs)
+        for (final m in w.menus.where(match))
+          {
+            'name': m.name,
+            'warung': w.name,
+            'price': m.price,
+            'image': m.imageUrl,
+            // ID backend agar rekomendasi bisa dipesan ke warung
+            'productId': m.productId,
+            'warungId': w.id,
+            'aiReason':
+                '${m.description.isEmpty ? 'Menu' : m.description} dari ${w.name}'
+                '${w.rating > 0 ? ' (rating ${w.ratingLabel})' : ''}, '
+                'cocok untuk selera $taste.',
+          },
+    ].take(4).toList();
+
+    switch (taste) {
+      case 'Manis & Legit':
+        return pick((m) => inCategory(m, 'Jajanan Manis'));
+      case 'Segar & Dingin':
+        return pick((m) => inCategory(m, 'Kopi & Minuman'));
+      case 'Pedas Rempah':
+        final spicy = pick(
+          (m) => pedas.any((k) => m.name.toLowerCase().contains(k)),
+        );
+        return spicy.isNotEmpty
+            ? spicy
+            : pick((m) => inCategory(m, 'Makanan Berat'));
+      default:
+        return pick((m) => inCategory(m, 'Makanan Berat'));
+    }
+  }
+
   // Simulasi pemrosesan rekomendasi berbasis AI
   void _getAiRecommendations() {
     setState(() {
@@ -261,78 +331,9 @@ class _AiCulinaryAssistantDialogState
     Future.delayed(const Duration(milliseconds: 650), () {
       if (!mounted) return;
 
-      List<Map<String, dynamic>> results = [];
-
-      if (_selectedTaste == 'Gurih & Kenyang') {
-        results = [
-          {
-            'name': 'Sego Liwet Bakar Ayam',
-            'warung': 'Sego Liwet Bakar Kemangi',
-            'price': 15000,
-            'image': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Nasi liwet gurih berbalut daun pisang dengan suwiran ayam rempah. Pas dengan budgetmu!',
-          },
-          {
-            'name': 'Nasi Pecel Komplit',
-            'warung': 'Nasi Buk Hj. Supina',
-            'price': 18000,
-            'image': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Sayuran segar kaya serat disiram bumbu kacang medok khas Jawa Timur plus rempeyek renyah.',
-          },
-        ];
-      } else if (_selectedTaste == 'Manis & Legit') {
-        results = [
-          {
-            'name': 'Klepon Pandan Gula Jawa',
-            'warung': 'Klepon-Ku',
-            'price': 12000,
-            'image': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Kue klepon kenyal dengan ledakan gula merah cair murni dan taburan kelapa parut gurih.',
-          },
-          {
-            'name': 'Lupis Ketan Kelapa',
-            'warung': 'Toko Kue Mbok Sum',
-            'price': 15000,
-            'image': 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Ketan pulen wangi daun pandan dengan siraman saus kinca aren kental legendaris.',
-          },
-        ];
-      } else if (_selectedTaste == 'Segar & Dingin') {
-        results = [
-          {
-            'name': 'Es Dawet Gula Aren',
-            'warung': 'Dawet Ayu Bu Tini',
-            'price': 8000,
-            'image': 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Cendol kenyal dengan santan segar dan gula aren asli, sangat melegakan dahaga.',
-          },
-          {
-            'name': 'Es Jeruk Peras Segar',
-            'warung': 'Es Jeruk Pak Slamet',
-            'price': 7000,
-            'image': 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Jeruk peras murni tanpa pengawet yang kaya vitamin C dengan es batu kristal higienis.',
-          },
-        ];
-      } else {
-        // Pedas Rempah
-        results = [
-          {
-            'name': 'Sego Liwet Bakar Tuna Pedas',
-            'warung': 'Sego Liwet Bakar Kemangi',
-            'price': 15000,
-            'image': 'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Tuna suwir pedas cabai rawit merah dan aroma daun kemangi yang membakar selera.',
-          },
-          {
-            'name': 'Sate Mari Kerjo Bumbu Pedas',
-            'warung': 'Sate Mari Kerjo (Marjo)',
-            'price': 22000,
-            'image': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80',
-            'aiReason': 'Daging empuk dipanggang arang batok kelapa dengan olesan bumbu rempah pedas mantap.',
-          },
-        ];
-      }
+      // Rekomendasi diambil dari menu toko asli (backend) sesuai rasa yang
+      // dipilih, bukan data contoh. Kategori menu = kategori produk backend.
+      final results = _recommendFromStores(_selectedTaste);
 
       final filteredResults = results.where((item) {
         final price = item['price'] as int;
@@ -416,7 +417,7 @@ class _AiCulinaryAssistantDialogState
                         children: [
                           Text(
                             'Asisten Kuliner Demo',
-                            style: GoogleFonts.playfairDisplay(
+                            style: GoogleFonts.plusJakartaSans(
                               color: _textColorDark,
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
@@ -556,40 +557,44 @@ class _AiCulinaryAssistantDialogState
             const SizedBox(height: 20),
 
             // Tombol Picu Rekomendasi AI
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton.icon(
-                onPressed: _isLoading ? null : _getAiRecommendations,
-                icon: _isLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
+            PressableScale(
+              pressedScale: 0.98,
+              enabled: !_isLoading,
+              child: SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  onPressed: _isLoading ? null : _getAiRecommendations,
+                  icon: _isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.auto_awesome,
                           color: Colors.white,
-                          strokeWidth: 2,
+                          size: 18,
                         ),
-                      )
-                    : const Icon(
-                        Icons.auto_awesome,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                label: Text(
-                  _isLoading
-                      ? 'Menyiapkan pilihan...'
-                      : 'Tampilkan Rekomendasi Contoh',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
+                  label: Text(
+                    _isLoading
+                        ? 'Menyiapkan pilihan...'
+                        : 'Tampilkan Rekomendasi Contoh',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryGreen,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryGreen,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -631,6 +636,9 @@ class _AiCulinaryAssistantDialogState
                 ),
 
               ..._recommendations.map((item) {
+                // Konteks foto menu, diisi oleh Builder di sekeliling foto:
+                // titik awal animasi terbang ke keranjang
+                BuildContext? photoContext;
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(12),
@@ -642,24 +650,29 @@ class _AiCulinaryAssistantDialogState
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: SizedBox(
-                          width: 65,
-                          height: 65,
-                          child: Image.network(
-                            item['image']!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  color: Colors.grey.shade200,
-                                  child: const Icon(
-                                    Icons.fastfood,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                          ),
-                        ),
+                      Builder(
+                        builder: (photoCtx) {
+                          photoContext = photoCtx;
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              width: 65,
+                              height: 65,
+                              child: Image.network(
+                                item['image']!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                      color: Colors.grey.shade200,
+                                      child: const Icon(
+                                        Icons.fastfood,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -702,64 +715,94 @@ class _AiCulinaryAssistantDialogState
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    // Tambahkan menu rekomendasi AI ke keranjang
-                                    final added = CartManager.instance.addItem(
-                                      name: item['name'] as String,
-                                      price: item['price'] as int,
-                                      imageUrl: item['image'] as String,
-                                      warungName: item['warung'] as String,
-                                      quantity: 1,
-                                    );
-                                    if (!added) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
+                                PressableScale(
+                                  pressedScale: 0.96,
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      // Tambahkan menu rekomendasi AI ke keranjang
+                                      final added =
+                                          CartManager.instance.addItem(
+                                            name: item['name'] as String,
+                                            price: item['price'] as int,
+                                            imageUrl: item['image'] as String,
+                                            warungName:
+                                                item['warung'] as String,
+                                            quantity: 1,
+                                            productId:
+                                                item['productId'] as int?,
+                                            warungId: item['warungId'] as int?,
+                                          );
+                                      if (!added) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Data menu tidak valid dan belum dapat ditambahkan.',
+                                                ),
+                                              ),
+                                            );
+                                        return;
+                                      }
+
+                                      // Foto menu terbang ke ikon keranjang.
+                                      // Posisi awalnya dicatat sebelum lembar
+                                      // ini ditutup.
+                                      final photo = photoContext;
+                                      final from = photo == null
+                                          ? null
+                                          : CartFly.rectOf(photo);
+                                      if (from != null) {
+                                        CartFly.runFrom(
+                                          context,
+                                          from,
+                                          imageUrl: item['image'] as String,
+                                        );
+                                      }
+
+                                      Navigator.pop(context);
+
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
                                           content: Text(
-                                            'Data menu tidak valid dan belum dapat ditambahkan.',
+                                            '${item['name']} berhasil ditambahkan ke keranjang!',
                                           ),
+                                          backgroundColor: _primaryGreen,
+                                          action: SnackBarAction(
+                                            label: 'Lihat Keranjang',
+                                            textColor: const Color(0xFF86EFAC),
+                                            onPressed: () {
+                                              if (widget.onOpenCart != null) {
+                                                widget.onOpenCart!();
+                                              }
+                                            },
+                                          ),
+                                          // Bertombol aksi: tanpa ini tidak
+                                          // hilang sendiri dan terus menutupi
+                                          // navigasi bawah
+                                          persist: false,
                                         ),
                                       );
-                                      return;
-                                    }
-
-                                    Navigator.pop(context);
-
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          '${item['name']} berhasil ditambahkan ke keranjang!',
-                                        ),
-                                        backgroundColor: _primaryGreen,
-                                        action: SnackBarAction(
-                                          label: 'Lihat Keranjang',
-                                          textColor: const Color(0xFF86EFAC),
-                                          onPressed: () {
-                                            if (widget.onOpenCart != null) {
-                                              widget.onOpenCart!();
-                                            }
-                                          },
-                                        ),
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _accentOrange,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
                                       ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _accentOrange,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '+ Langsung Pesan',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                    child: Text(
+                                      '+ Langsung Pesan',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),

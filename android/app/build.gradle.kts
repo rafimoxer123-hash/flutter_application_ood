@@ -1,7 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Kunci Google Maps Android dibaca dari android/local.properties (tidak di-commit):
+//   MAPS_API_KEY=kunci_android_anda
+// Bisa juga lewat variabel lingkungan MAPS_API_KEY. Kosong = peta tidak tampil.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val mapsApiKey: String =
+    (localProperties.getProperty("MAPS_API_KEY") ?: System.getenv("MAPS_API_KEY") ?: "").trim()
+if (mapsApiKey.isEmpty()) {
+    logger.warn("MAPS_API_KEY belum diatur di android/local.properties; Google Maps tidak akan tampil di Android.")
 }
 
 android {
@@ -27,6 +42,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Dipakai AndroidManifest: <meta-data com.google.android.geo.API_KEY>
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {

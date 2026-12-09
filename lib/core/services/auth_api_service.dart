@@ -48,6 +48,26 @@ class AuthApiService {
     'kode': code.trim(),
   });
 
+  /// Tukar ID token Google dengan sesi pembeli (akun dibuat/ditautkan otomatis
+  /// oleh backend berdasarkan email Google yang terverifikasi).
+  Future<Map<String, dynamic>> loginWithGoogle(String idToken) =>
+      _post('/api/buyer/google', {'idToken': idToken});
+
+  /// Meminta kode atur ulang kata sandi lewat email (jeda kirim ulang 60 detik).
+  Future<Map<String, dynamic>> forgotPassword(String email) =>
+      _post('/api/buyer/forgot', {'email': email.trim().toLowerCase()});
+
+  /// Mengganti kata sandi memakai kode 6 angka dari email.
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) => _post('/api/buyer/reset', {
+    'email': email.trim().toLowerCase(),
+    'kode': code.trim(),
+    'password': password,
+  });
+
   Future<Map<String, dynamic>> resendVerification(String email) =>
       _post('/api/buyer/resend', {'email': email.trim().toLowerCase()});
 
